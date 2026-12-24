@@ -1,0 +1,2471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Notional Site 拆分测试工装（连续迎风边 + 被截断）</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --panel: #ffffff;
+    --panel-alt: #f8fafc;
+    --border: #dfe4ec;
+    --text: #111827;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --ok: #16a34a;
+    --warn: #d97706;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--bg);
+  }
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .header-left, .header-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14px;
+    margin-right: 4px;
+    white-space: nowrap;
+  }
+  .sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+  button, select {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 12px;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled), select:hover {
+    background: var(--panel-alt);
+    border-color: #b8c2d1;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+  }
+  button.danger {
+    color: var(--danger);
+  }
+  button.danger:hover:not(:disabled) {
+    background: var(--danger-bg);
+    border-color: #fca5a5;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    min-height: 0;
+  }
+  .canvas-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    position: relative;
+    background: #eef2f6;
+  }
+  .canvas-wrap {
+    flex: 1;
+    position: relative;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #mainCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: default;
+  }
+  .warn-banner {
+    display: none;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 5px 12px;
+    background: #fef2f2;
+    border: 1px solid #f87171;
+    color: #991b1b;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .warn-banner.show { display: block; }
+  .toast {
+    position: fixed;
+    bottom: 38px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 14px;
+    background: rgba(17,24,39,0.9);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 30;
+  }
+  .toast.show { opacity: 1; }
+  .status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .status-bar .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--text);
+  }
+  aside {
+    width: 348px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+  }
+  .section {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+  .section-title .badge {
+    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .row:last-child { margin-bottom: 0; }
+  .row label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  input[type="number"] {
+    width: 60px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    background: var(--panel);
+  }
+  .quick-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 6px;
+  }
+  .quick-btns button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 2px 0 6px;
+    line-height: 1.4;
+  }
+  .checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin: 6px 0;
+  }
+  .checks label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .site-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .site-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel-alt);
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .site-card:hover, .site-card.focused {
+    border-color: var(--accent);
+    background: var(--accent-bg);
+  }
+  .site-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.22);
+    flex-shrink: 0;
+  }
+  .site-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .site-name {
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .site-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .site-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  #miniCanvas {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel-alt);
+  }
+  .verdict-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .verdict-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  textarea {
+    width: 100%;
+    min-height: 58px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    resize: vertical;
+    color: var(--text);
+    background: var(--panel);
+  }
+  .footer-tip {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  @media (max-width: 900px) {
+    main { flex-direction: column; overflow-y: auto; }
+    .canvas-pane { min-height: 420px; }
+    aside { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+  }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.38);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-box {
+    width: min(360px, calc(100vw - 32px));
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .modal-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .modal-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text);
+    background: var(--panel-alt);
+    outline: none;
+  }
+  .modal-input:focus {
+    border-color: var(--accent);
+    background: var(--panel);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="header-left">
+      <span class="brand">Notional Site 拆分测试工装</span>
+      <select id="presetSelect" title="切换预设地块或已保存案例"></select>
+      <button id="btnSaveCase" title="保存当前地块、风向和评审备注到本地列表（Ctrl+S）">保存案例</button>
+      <button id="btnDeleteCase" class="danger" disabled title="删除当前选中的已保存案例">删除案例</button>
+      <div class="sep"></div>
+      <button id="modeEdit" class="active" title="拖动顶点、双击插点、右键/Del删点">拖拽编辑</button>
+      <button id="modeDraw" title="点击画新外轮廓，点起点/双击/Enter 闭合">绘制新地块</button>
+      <button id="modeHole" title="在现有地块内绘制中庭/洞口">添加洞口/中庭</button>
+      <button id="btnClearHoles" class="danger" title="移除所有内部洞口">清空洞口</button>
+    </div>
+    <div class="header-right">
+      <button id="btnUndo" disabled>撤销</button>
+      <button id="btnRedo" disabled>重做</button>
+      <button id="btnFit">适应视图</button>
+      <div class="sep"></div>
+      <button id="btnImport">导入 JSON</button>
+      <button id="btnCopy">复制 JSON</button>
+      <button id="btnExport" class="primary">导出 JSON</button>
+      <input id="fileInput" type="file" accept=".json,application/json" style="display:none" />
+    </div>
+  </header>
+
+  <main>
+    <section class="canvas-pane">
+      <div class="canvas-wrap">
+        <canvas id="mainCanvas"></canvas>
+        <div id="warnBanner" class="warn-banner"></div>
+      </div>
+      <div class="status-bar">
+        <span id="modeHint">拖拽编辑：拖顶点实时重算 · 双击边插点 · 右键点删除 · 方向键微调（Shift×10） · 滚轮缩放 · 右键拖空白平移</span>
+        <span>
+          <span id="coordInfo" class="mono">x: -, y: -</span>
+          &nbsp;|&nbsp;
+          <span id="statInfo" class="mono">顶点 0 · 拆分 0 块 · 守恒 -</span>
+        </span>
+      </div>
+    </section>
+
+    <aside>
+      <div class="section">
+        <div class="section-title">
+          <span>风向控制（也可直接拖画布左上角罗盘）</span>
+          <span id="windBadge" class="badge">270° ↑</span>
+        </div>
+        <div class="row">
+          <input id="windSlider" type="range" min="0" max="360" step="1" value="270" />
+          <input id="windInput" type="number" min="0" max="360" step="1" value="270" />
+        </div>
+        <div class="quick-btns">
+          <button data-wind="270">↑ 270°</button>
+          <button data-wind="90">↓ 90°</button>
+          <button data-wind="0">→ 0°</button>
+          <button data-wind="180">← 180°</button>
+          <button data-wind="120">↘ 120°</button>
+          <button data-wind="300">↗ 300°</button>
+          <button data-wind="30">↘ 30°</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>拆分规则：连续迎风边 + 被截断</span>
+        </div>
+        <div class="row">
+          <label for="sideTolSlider">侧壁忽略夹角</label>
+          <input id="sideTolSlider" type="range" min="0" max="20" step="1" value="0" />
+          <span id="sideTolVal" class="mono" style="width:36px;text-align:right;font-family:ui-monospace,monospace;">0°</span>
+        </div>
+        <div class="hint">与风向夹角 ≤ 该值的微斜侧边不视为独立迎风边；设 0° 为严格判定。</div>
+
+        <div class="row" style="margin-top:8px;">
+          <label for="minAreaSlider">小块合并阈值</label>
+          <input id="minAreaSlider" type="range" min="0" max="10" step="0.5" value="0" />
+          <span id="minAreaVal" class="mono" style="width:36px;text-align:right;font-family:ui-monospace,monospace;">0%</span>
+        </div>
+        <div class="hint">占比低于该值的子块自动并入接触最长的相邻块；0% 保留全部拆分结果。</div>
+
+        <div class="checks">
+          <label><input id="chkWindEdges" type="checkbox" checked />迎风边</label>
+          <label><input id="chkCutLines" type="checkbox" checked />截断线</label>
+          <label><input id="chkLabels" type="checkbox" checked />块号</label>
+          <label><input id="chkVerts" type="checkbox" />顶点序号</label>
+          <label><input id="chkGrid" type="checkbox" checked />网格</label>
+        </div>
+        <div class="row">
+          <label for="snapSelect">网格吸附</label>
+          <select id="snapSelect">
+            <option value="0">关</option>
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+          </select>
+          <button id="btnDeleteVert" class="danger" disabled style="margin-left:auto;">删除选中点</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>生成结果（1 色 = 1 个 Notional Site）</span>
+          <span id="siteCountBadge" class="badge">0 块</span>
+        </div>
+        <div id="siteList" class="site-list"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>拆开独立预览</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:400;">粗黑边 = 该块迎风边</span>
+        </div>
+        <canvas id="miniCanvas" height="160"></canvas>
+      </div>
+
+      <div class="section">
+        <div class="section-title"><span>需求评审确认 & 备注</span></div>
+        <div class="verdict-row">
+          <label><input type="radio" name="verdict" value="approved" /> 合理</label>
+          <label><input type="radio" name="verdict" value="rejected" /> 不合理</label>
+          <label><input type="radio" name="verdict" value="discuss" checked /> 待讨论</label>
+        </div>
+        <textarea id="notesInput" placeholder="记录你的期望或争议点，导出 JSON 时会一并保存..."></textarea>
+        <div class="footer-tip" style="margin-top:6px;">
+          规则说明：① 按风向把外环/洞环切分为「非背风且含迎风边」的最大连续迎风边链；② 沿风向扫描分带，同一迎风边链被挡住/截断后的区域归为一个独立 Notional Site。
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div id="saveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
+  <div class="modal-box">
+    <div id="saveModalTitle" class="modal-title">保存当前案例</div>
+    <input id="saveNameInput" class="modal-input" type="text" placeholder="输入案例名称（同名将覆盖）" />
+    <div class="modal-actions">
+      <button id="btnSaveCancel" type="button">取消</button>
+      <button id="btnSaveConfirm" type="button" class="primary">确认保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const EPS = 1e-6;
+  const STORAGE_KEY = "notional-site-split-demo-v2";
+  const SAVED_CASES_KEY = "notional-site-split-saved-cases-v1";
+
+  // First 4 colors match the user's hand-drawn reference image (Cyan / Pink / Yellow / Green)
+  const SITE_PALETTE = [
+    { fill: "rgba(147, 217, 238, 0.72)", solid: "#7fd0e8", stroke: "#0284c7", name: "青蓝" },
+    { fill: "rgba(248, 169, 200, 0.72)", solid: "#f59cc0", stroke: "#db2777", name: "粉红" },
+    { fill: "rgba(253, 224, 71, 0.80)",  solid: "#fde047", stroke: "#ca8a04", name: "亮黄" },
+    { fill: "rgba(74, 222, 128, 0.78)",  solid: "#4ade80", stroke: "#15803d", name: "翠绿" },
+    { fill: "rgba(196, 181, 253, 0.75)", solid: "#c4b5fd", stroke: "#7c3aed", name: "淡紫" },
+    { fill: "rgba(253, 186, 116, 0.78)", solid: "#fdba74", stroke: "#ea580c", name: "浅橙" },
+    { fill: "rgba(153, 246, 228, 0.78)", solid: "#99f6e4", stroke: "#0d9488", name: "青绿" },
+    { fill: "rgba(252, 165, 165, 0.78)", solid: "#fca5a5", stroke: "#dc2626", name: "浅红" },
+    { fill: "rgba(165, 180, 252, 0.76)", solid: "#a5b4fc", stroke: "#4f46e5", name: "靛蓝" },
+    { fill: "rgba(217, 249, 157, 0.80)", solid: "#d9f99d", stroke: "#65a30d", name: "黄绿" },
+  ];
+
+  // Built-in presets in clean world coordinates (approx 0..500)
+  const PRESETS = [
+    {
+      id: "multihook_up",
+      title: "① 多层倒钩 + 双锯齿（对照参考图，风向 ↑）",
+      windDeg: 270,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: [
+        [70, 450], [60, 100], [420, 60], [440, 440],
+        [240, 445], [190, 400], [210, 250], [310, 265],
+        [240, 315], [325, 330], [245, 360], [290, 390],
+        [390, 385], [360, 150], [140, 175], [130, 440],
+      ],
+      holes: [],
+    },
+    {
+      id: "fig1_u_down",
+      title: "② 图 1 斜向 30° U 形（风向 ↓）",
+      windDeg: 90,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: (() => {
+        const ang = Math.PI / 6;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const loc = [[-24,-14],[24,-14],[24,-10],[-20,-10],[-20,10],[24,10],[24,14],[-24,14]];
+        return loc.map(([lx, ly]) => [
+          Math.round(250 + (lx * ca - ly * sa) * 8),
+          Math.round(250 + (lx * sa + ly * ca) * 8),
+        ]);
+      })(),
+      holes: [],
+    },
+    {
+      id: "sketch3_up",
+      title: "③ 三阶退台手绘图（风向 ↑）",
+      windDeg: 270,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: [
+        [70, 455], [350, 455], [350, 40], [150, 40],
+        [150, 135], [235, 185], [235, 230], [200, 230],
+        [200, 325], [255, 325], [255, 360], [70, 360],
+      ],
+      holes: [],
+    },
+    {
+      id: "courtyard_down",
+      title: "④ 封闭中庭（含内部洞口，风向 ↓）",
+      windDeg: 90,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: [[90, 80], [410, 80], [410, 420], [90, 420]],
+      holes: [[[170, 170], [330, 170], [330, 330], [170, 330]]],
+    },
+    {
+      id: "sandwich_u_up",
+      title: "⑤ 宽窄错位 U 形（上宽下窄，风向 ↑）",
+      windDeg: 270,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: [
+        [170, 440], [400, 440], [400, 60], [60, 60],
+        [60, 190], [290, 190], [290, 330], [170, 330],
+      ],
+      holes: [],
+    },
+    {
+      id: "sawtooth_up",
+      title: "⑥ 多级锯齿退台（风向 ↑）",
+      windDeg: 270,
+      sideTolDeg: 0,
+      minAreaPct: 0,
+      outer: [
+        [80, 450], [410, 450], [410, 50], [120, 50],
+        [120, 110], [170, 110], [170, 170], [220, 170],
+        [220, 230], [270, 230], [270, 290], [320, 290],
+        [320, 360], [80, 360],
+      ],
+      holes: [],
+    },
+  ];
+
+  // ---------------- Geometry Helpers ----------------
+  function signedArea(pts) {
+    let s = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      s += a[0] * b[1] - b[0] * a[1];
+    }
+    return s * 0.5;
+  }
+
+  function polyArea(pts) {
+    return Math.abs(signedArea(pts));
+  }
+
+  function polyCentroid(pts) {
+    let cx = 0, cy = 0, a2 = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const c = a[0] * b[1] - b[0] * a[1];
+      cx += (a[0] + b[0]) * c;
+      cy += (a[1] + b[1]) * c;
+      a2 += c;
+    }
+    if (Math.abs(a2) < EPS) {
+      let sx = 0, sy = 0;
+      for (const p of pts) { sx += p[0]; sy += p[1]; }
+      return [sx / Math.max(1, pts.length), sy / Math.max(1, pts.length)];
+    }
+    return [cx / (3 * a2), cy / (3 * a2)];
+  }
+
+  function pointInRing(pt, ring) {
+    const [x, y] = pt;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i];
+      const [xj, yj] = ring[j];
+      if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function segsIntersectStrict(a, b, c, d) {
+    const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    const d1 = cross(a, b, c);
+    const d2 = cross(a, b, d);
+    const d3 = cross(c, d, a);
+    const d4 = cross(c, d, b);
+    return ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) &&
+           ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS));
+  }
+
+  function hasSelfIntersection(ring) {
+    const n = ring.length;
+    if (n < 4) return false;
+    for (let i = 0; i < n; i++) {
+      const a = ring[i], b = ring[(i + 1) % n];
+      for (let j = i + 2; j < n; j++) {
+        if (i === 0 && j === n - 1) continue;
+        const c = ring[j], d = ring[(j + 1) % n];
+        if (segsIntersectStrict(a, b, c, d)) return true;
+      }
+    }
+    return false;
+  }
+
+  function projectToSegment(pt, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const len2 = dx * dx + dy * dy;
+    if (len2 < EPS) return { point: [a[0], a[1]], t: 0, dist: Math.hypot(pt[0] - a[0], pt[1] - a[1]) };
+    const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / len2));
+    const px = a[0] + t * dx, py = a[1] + t * dy;
+    return { point: [px, py], t, dist: Math.hypot(pt[0] - px, pt[1] - py) };
+  }
+
+  function simplifyCollinear(ring) {
+    if (ring.length < 3) return ring;
+    let pts = ring.slice();
+    let changed = true;
+    while (changed && pts.length >= 3) {
+      changed = false;
+      const out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const prev = pts[(i - 1 + pts.length) % pts.length];
+        const curr = pts[i];
+        const next = pts[(i + 1) % pts.length];
+        const v1x = curr[0] - prev[0], v1y = curr[1] - prev[1];
+        const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+        const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+        if (l1 < 1e-5) { changed = true; continue; }
+        if (l2 < 1e-5) continue;
+        const cross = Math.abs(v1x * v2y - v1y * v2x);
+        const dot = v1x * v2x + v1y * v2y;
+        if (cross < 1e-4 * l1 * l2 && dot > 0) {
+          changed = true;
+          continue;
+        }
+        out.push(curr);
+      }
+      pts = out;
+    }
+    return pts;
+  }
+
+  // ---------------- Core Algorithm: Continuous Windward Chain + Downwind Truncation ----------------
+  function computeNotionalSites(outer, holes, windDeg, sideTolDeg, minAreaPct) {
+    if (!outer || outer.length < 3) {
+      return { sites: [], cutLines: [], totalArea: 0, siteAreaSum: 0, selfIntersect: false };
+    }
+    const selfIntersect = hasSelfIntersection(outer) || holes.some(h => h.length >= 3 && hasSelfIntersection(h));
+
+    // Wind-aligned right-handed frame (u = cross-wind, v = downwind)
+    const rad = (windDeg * Math.PI) / 180;
+    const wx = Math.cos(rad), wy = Math.sin(rad);
+    const ux = -wy, uy = wx;
+    const toUV = ([x, y]) => [x * ux + y * uy, x * wx + y * wy];
+    const toXY = ([u, v]) => [u * ux + v * wx, u * uy + v * wy];
+
+    // Orient outer CCW (+area) and holes CW (-area) so interior is always on the LEFT of A->B
+    const rings = [];
+    let outerUV = outer.map(toUV);
+    if (signedArea(outerUV) < 0) outerUV.reverse();
+    rings.push(outerUV);
+
+    for (const h of holes || []) {
+      if (!h || h.length < 3) continue;
+      let huv = h.map(toUV);
+      if (signedArea(huv) > 0) huv.reverse();
+      rings.push(huv);
+    }
+
+    const totalArea = rings.reduce((s, r) => s + signedArea(r), 0);
+    if (totalArea <= EPS) {
+      return { sites: [], cutLines: [], totalArea: 0, siteAreaSum: 0, selfIntersect };
+    }
+
+    // Condition 1: Extract maximal continuous windward edge chains per ring
+    const sinTol = Math.sin((sideTolDeg * Math.PI) / 180);
+    const allEdges = [];
+    const chains = []; // { id, edges: [edgeIdx...] }
+    const uCoords = [];
+
+    for (let ri = 0; ri < rings.length; ri++) {
+      const r = rings[ri];
+      const n = r.length;
+      const ringEdgeIds = [];
+      for (let i = 0; i < n; i++) {
+        const a = r[i];
+        const b = r[(i + 1) % n];
+        uCoords.push(a[0]);
+        const du = b[0] - a[0];
+        const dv = b[1] - a[1];
+        const len = Math.hypot(du, dv) || 1e-9;
+        const ratio = du / len;
+        // Outward normal of CCW edge (du, dv) is (dv, -du).
+        // Dot with -wind (0, -1) = +du. Positive => windward!
+        let kind = "S";
+        if (ratio > sinTol + 1e-9) kind = "W";
+        else if (ratio < -sinTol - 1e-9) kind = "L";
+        const eid = allEdges.length;
+        allEdges.push({ id: eid, ringIdx: ri, a, b, du, dv, len, kind, chainId: -1 });
+        ringEdgeIds.push(eid);
+      }
+
+      const firstL = ringEdgeIds.findIndex(eid => allEdges[eid].kind === "L");
+      const rawRuns = [];
+      if (firstL === -1) {
+        rawRuns.push(ringEdgeIds.slice());
+      } else {
+        let cur = [];
+        for (let k = 1; k <= n; k++) {
+          const eid = ringEdgeIds[(firstL + k) % n];
+          if (allEdges[eid].kind !== "L") {
+            cur.push(eid);
+          } else {
+            if (cur.length) rawRuns.push(cur);
+            cur = [];
+          }
+        }
+      }
+      for (let run of rawRuns) {
+        if (!run.some(eid => allEdges[eid].kind === "W")) continue;
+        while (run.length && allEdges[run[0]].kind === "S") run.shift();
+        while (run.length && allEdges[run[run.length - 1]].kind === "S") run.pop();
+        if (!run.length) continue;
+        const cid = chains.length;
+        chains.push({ id: cid, edgeIds: run.slice() });
+        for (const eid of run) allEdges[eid].chainId = cid;
+      }
+    }
+
+    // Condition 2: Exact downwind vertical slab decomposition
+    uCoords.sort((a, b) => a - b);
+    const uVals = [];
+    for (const u of uCoords) {
+      if (!uVals.length || u - uVals[uVals.length - 1] > 1e-5) uVals.push(u);
+    }
+
+    const slabs = [];
+    const traps = [];
+    const evalV = (e, u) => e.a[1] + ((u - e.a[0]) / (e.b[0] - e.a[0])) * (e.b[1] - e.a[1]);
+
+    for (let si = 0; si < uVals.length - 1; si++) {
+      const u0 = uVals[si];
+      const u1 = uVals[si + 1];
+      if (u1 - u0 <= 1e-5) continue;
+      const uMid = (u0 + u1) * 0.5;
+      const hits = [];
+      for (const e of allEdges) {
+        if ((e.a[0] <= uMid && e.b[0] > uMid) || (e.b[0] <= uMid && e.a[0] > uMid)) {
+          hits.push({ v: evalV(e, uMid), eid: e.id });
+        }
+      }
+      hits.sort((a, b) => a.v - b.v);
+      const slabTraps = [];
+      for (let k = 0; k + 1 < hits.length; k += 2) {
+        const eIn = allEdges[hits[k].eid];
+        const eOut = allEdges[hits[k + 1].eid];
+        const v0L = evalV(eIn, u0), v0R = evalV(eIn, u1);
+        const v1L = evalV(eOut, u0), v1R = evalV(eOut, u1);
+        const hL = Math.max(0, v1L - v0L);
+        const hR = Math.max(0, v1R - v0R);
+        const area = 0.5 * (hL + hR) * (u1 - u0);
+        if (area <= 1e-5) continue;
+        const tid = traps.length;
+        const trap = {
+          id: tid,
+          slabIdx: si,
+          u0, u1, v0L, v1L, v0R, v1R,
+          eInId: eIn.id,
+          eOutId: eOut.id,
+          siteId: eIn.chainId,
+          area,
+        };
+        traps.push(trap);
+        slabTraps.push(tid);
+      }
+      slabs.push(slabTraps);
+    }
+
+    // Build slab-to-slab vertical overlap adjacency
+    const adj = traps.map(() => []);
+    for (let si = 0; si < slabs.length - 1; si++) {
+      for (const aid of slabs[si]) {
+        const a = traps[aid];
+        for (const bid of slabs[si + 1]) {
+          const b = traps[bid];
+          if (Math.abs(a.u1 - b.u0) > 1e-4) continue;
+          const lo = Math.max(a.v0R, b.v0L);
+          const hi = Math.min(a.v1R, b.v1L);
+          const ov = hi - lo;
+          if (ov > 1e-4) {
+            adj[aid].push({ tid: bid, len: ov, u: a.u1, v0: lo, v1: hi });
+            adj[bid].push({ tid: aid, len: ov, u: a.u1, v0: lo, v1: hi });
+          }
+        }
+      }
+    }
+
+    // Assign orphan sidewall slabs (siteId === -1 when sideTolDeg > 0) to neighbor with longest contact
+    let assignedSomething = true;
+    let safety = 0;
+    while (assignedSomething && safety++ < traps.length + 5) {
+      assignedSomething = false;
+      const pending = [];
+      for (const t of traps) {
+        if (t.siteId !== -1) continue;
+        const lenBySite = new Map();
+        for (const nb of adj[t.id]) {
+          const sid = traps[nb.tid].siteId;
+          if (sid === -1) continue;
+          lenBySite.set(sid, (lenBySite.get(sid) || 0) + nb.len);
+        }
+        if (lenBySite.size > 0) {
+          let bestSid = -1, bestLen = -1;
+          for (const [sid, l] of lenBySite.entries()) {
+            if (l > bestLen) { bestLen = l; bestSid = sid; }
+          }
+          pending.push([t.id, bestSid]);
+        }
+      }
+      if (pending.length) {
+        for (const [tid, sid] of pending) traps[tid].siteId = sid;
+        assignedSomething = true;
+      }
+    }
+    // Any remaining fully isolated orphan forms its own site
+    let nextSid = chains.length;
+    for (const t of traps) {
+      if (t.siteId === -1) t.siteId = nextSid++;
+    }
+
+    // Optional small-site merge by minAreaPct
+    const thresholdArea = (Math.max(0, minAreaPct) / 100) * totalArea;
+    if (thresholdArea > EPS) {
+      for (let guard = 0; guard < 100; guard++) {
+        const siteAreas = new Map();
+        for (const t of traps) siteAreas.set(t.siteId, (siteAreas.get(t.siteId) || 0) + t.area);
+        if (siteAreas.size <= 1) break;
+        let smallestSid = -1, smallestArea = Infinity;
+        for (const [sid, a] of siteAreas.entries()) {
+          if (a < thresholdArea && a < smallestArea) {
+            smallestArea = a;
+            smallestSid = sid;
+          }
+        }
+        if (smallestSid === -1) break;
+        const contactLen = new Map();
+        for (const t of traps) {
+          if (t.siteId !== smallestSid) continue;
+          for (const nb of adj[t.id]) {
+            const osid = traps[nb.tid].siteId;
+            if (osid !== smallestSid) {
+              contactLen.set(osid, (contactLen.get(osid) || 0) + nb.len);
+            }
+          }
+        }
+        if (contactLen.size === 0) break;
+        let targetSid = -1, bestLen = -1;
+        for (const [osid, l] of contactLen.entries()) {
+          if (l > bestLen) { bestLen = l; targetSid = osid; }
+        }
+        for (const t of traps) {
+          if (t.siteId === smallestSid) t.siteId = targetSid;
+        }
+      }
+    }
+
+    // Also split any non-connected region that ended up sharing the same siteId (e.g. a bridge across a hole)
+    const finalGroupIds = new Int32Array(traps.length).fill(-1);
+    let groupCounter = 0;
+    for (const t of traps) {
+      if (finalGroupIds[t.id] !== -1) continue;
+      const origSid = t.siteId;
+      const gid = groupCounter++;
+      const q = [t.id];
+      finalGroupIds[t.id] = gid;
+      while (q.length) {
+        const cur = q.pop();
+        for (const nb of adj[cur]) {
+          if (finalGroupIds[nb.tid] === -1 && traps[nb.tid].siteId === origSid) {
+            finalGroupIds[nb.tid] = gid;
+            q.push(nb.tid);
+          }
+        }
+      }
+    }
+    for (const t of traps) t.finalId = finalGroupIds[t.id];
+
+    // Extract exact cut lines between distinct final sites
+    const cutLines = [];
+    for (let tid = 0; tid < traps.length; tid++) {
+      for (const nb of adj[tid]) {
+        if (nb.tid <= tid) continue;
+        if (traps[tid].finalId !== traps[nb.tid].finalId) {
+          cutLines.push([toXY([nb.u, nb.v0]), toXY([nb.u, nb.v1])]);
+        }
+      }
+    }
+
+    // Build exact merged vector polygon(s) for each final site
+    const trapsBySite = new Map();
+    for (const t of traps) {
+      if (!trapsBySite.has(t.finalId)) trapsBySite.set(t.finalId, []);
+      trapsBySite.get(t.finalId).push(t);
+    }
+
+    const qKey = (p) => `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)}`;
+    const sitesRaw = [];
+
+    for (const [fid, sTraps] of trapsBySite.entries()) {
+      const area = sTraps.reduce((s, t) => s + t.area, 0);
+      const nonVertEdges = [];
+      const vertByU = new Map();
+      const addVert = (u, vStart, vEnd) => {
+        if (Math.abs(vEnd - vStart) < 1e-5) return;
+        const uk = Math.round(u * 1000);
+        if (!vertByU.has(uk)) vertByU.set(uk, { u, segs: [] });
+        vertByU.get(uk).segs.push([vStart, vEnd]);
+      };
+
+      const windEdgeSegsUV = [];
+      let uMin = Infinity, uMax = -Infinity;
+      for (const t of sTraps) {
+        uMin = Math.min(uMin, t.u0);
+        uMax = Math.max(uMax, t.u1);
+        // Bottom edge (left->right) is windward entering edge
+        nonVertEdges.push([[t.u0, t.v0L], [t.u1, t.v0R]]);
+        windEdgeSegsUV.push([[t.u0, t.v0L], [t.u1, t.v0R]]);
+        // Top edge (right->left) is leeward exiting edge
+        nonVertEdges.push([[t.u1, t.v1R], [t.u0, t.v1L]]);
+        // Vertical edges: right goes up (+v), left goes down (-v)
+        addVert(t.u1, t.v0R, t.v1R);
+        addVert(t.u0, t.v1L, t.v0L);
+      }
+
+      // Cancel overlapping opposite vertical sub-segments on each u line
+      const remainingEdges = nonVertEdges.slice();
+      for (const { u, segs } of vertByU.values()) {
+        const vs = [];
+        for (const [a, b] of segs) { vs.push(a, b); }
+        vs.sort((a, b) => a - b);
+        const uniqV = [];
+        for (const v of vs) {
+          if (!uniqV.length || v - uniqV[uniqV.length - 1] > 1e-4) uniqV.push(v);
+        }
+        for (let i = 0; i < uniqV.length - 1; i++) {
+          const va = uniqV[i], vb = uniqV[i + 1];
+          const mid = (va + vb) * 0.5;
+          let net = 0; // +1 upward, -1 downward
+          for (const [a, b] of segs) {
+            if (b > a && a <= mid && mid <= b) net += 1;
+            else if (a > b && b <= mid && mid <= a) net -= 1;
+          }
+          if (net > 0) {
+            for (let k = 0; k < net; k++) remainingEdges.push([[u, va], [u, vb]]);
+          } else if (net < 0) {
+            for (let k = 0; k < -net; k++) remainingEdges.push([[u, vb], [u, va]]);
+          }
+        }
+      }
+
+      // Chain directed edges into closed polygon loops
+      const outMap = new Map();
+      for (let i = 0; i < remainingEdges.length; i++) {
+        const k = qKey(remainingEdges[i][0]);
+        if (!outMap.has(k)) outMap.set(k, []);
+        outMap.get(k).push(i);
+      }
+      const used = new Uint8Array(remainingEdges.length);
+      const loopsUV = [];
+      for (let i = 0; i < remainingEdges.length; i++) {
+        if (used[i]) continue;
+        const loop = [];
+        let cur = i;
+        let steps = 0;
+        while (cur !== -1 && !used[cur] && steps++ <= remainingEdges.length + 2) {
+          used[cur] = 1;
+          const [p0, p1] = remainingEdges[cur];
+          loop.push(p0);
+          const nextList = outMap.get(qKey(p1)) || [];
+          let nextEdge = -1;
+          if (nextList.length) {
+            // Choose sharpest right/left deterministic unused outgoing edge
+            const inDx = p1[0] - p0[0], inDy = p1[1] - p0[1];
+            const inAng = Math.atan2(inDy, inDx);
+            let bestScore = Infinity;
+            for (const cand of nextList) {
+              if (used[cand]) continue;
+              const [c0, c1] = remainingEdges[cand];
+              const outAng = Math.atan2(c1[1] - c0[1], c1[0] - c0[0]);
+              let turn = outAng - inAng;
+              while (turn <= -Math.PI) turn += 2 * Math.PI;
+              while (turn > Math.PI) turn -= 2 * Math.PI;
+              // Prefer turning left (CCW interior) cleanly
+              const score = turn <= 0 ? turn + 2 * Math.PI : turn;
+              if (score < bestScore) { bestScore = score; nextEdge = cand; }
+            }
+          }
+          cur = nextEdge;
+        }
+        const clean = simplifyCollinear(loop);
+        if (clean.length >= 3) loopsUV.push(clean);
+      }
+
+      // Convert back to canvas XY coords
+      const loopsXY = loopsUV.map(lp => lp.map(toXY));
+      // Pick largest loop as main label anchor
+      let mainLoop = loopsXY[0] || [];
+      let bestLoopA = -1;
+      for (const lp of loopsXY) {
+        const la = polyArea(lp);
+        if (la > bestLoopA) { bestLoopA = la; mainLoop = lp; }
+      }
+      const windEdgesXY = windEdgeSegsUV.map(([a, b]) => [toXY(a), toXY(b)]);
+      let bestTrap = null;
+      for (const t of sTraps) {
+        if (!bestTrap || t.area > bestTrap.area) bestTrap = t;
+      }
+      const center = bestTrap
+        ? toXY([
+            (bestTrap.u0 + bestTrap.u1) * 0.5,
+            (bestTrap.v0L + bestTrap.v1L + bestTrap.v0R + bestTrap.v1R) * 0.25,
+          ])
+        : (mainLoop.length >= 3 ? polyCentroid(mainLoop) : [0, 0]);
+
+      sitesRaw.push({
+        area,
+        areaPct: (area / totalArea) * 100,
+        windSpan: uMax - uMin,
+        polygons: loopsXY,
+        mainLoop,
+        vertexCount: loopsXY.reduce((s, lp) => s + lp.length, 0),
+        centroid: center,
+        windEdges: windEdgesXY,
+        trapsXY: sTraps.map(t => [
+          toXY([t.u0, t.v0L]), toXY([t.u1, t.v0R]),
+          toXY([t.u1, t.v1R]), toXY([t.u0, t.v1L]),
+        ]),
+        // sort anchor: biggest first so Cyan/Pink take S1/S2 cleanly
+      });
+    }
+
+    // Sort by area descending so major sites always get consistent primary colors
+    sitesRaw.sort((a, b) => b.area - a.area);
+    const sites = sitesRaw.map((s, idx) => ({
+      ...s,
+      id: `S${idx + 1}`,
+      color: SITE_PALETTE[idx % SITE_PALETTE.length],
+    }));
+
+    const siteAreaSum = sites.reduce((s, x) => s + x.area, 0);
+    return { sites, cutLines, totalArea, siteAreaSum, selfIntersect };
+  }
+
+  // ---------------- Application State ----------------
+  const state = {
+    presetId: PRESETS[0].id,
+    outer: PRESETS[0].outer.map(p => p.slice()),
+    holes: [],
+    windDeg: PRESETS[0].windDeg,
+    sideTolDeg: PRESETS[0].sideTolDeg,
+    minAreaPct: PRESETS[0].minAreaPct,
+    mode: "edit", // 'edit' | 'draw' | 'hole'
+    drawPts: [],
+    selected: null, // { ring: 'outer'|number, idx: number }
+    hoverVert: null,
+    hoverEdge: null,
+    hoverSiteId: null,
+    focusSiteId: null,
+    snap: 5,
+    showWindEdges: true,
+    showCutLines: true,
+    showLabels: true,
+    showVerts: false,
+    showGrid: true,
+    verdict: "discuss",
+    notes: "",
+    view: { tx: 0, ty: 0, scale: 1 },
+    compass: { cx: 56, cy: 56, r: 30 },
+    history: [],
+    redoStack: [],
+    result: { sites: [], cutLines: [], totalArea: 0, siteAreaSum: 0, selfIntersect: false },
+  };
+
+  let drag = null; // { kind: 'vert'|'pan'|'compass', ... }
+  let mouseWorld = [0, 0];
+  let spaceDown = false;
+  let draftTimer = null;
+
+  // DOM refs
+  const mainCanvas = document.getElementById("mainCanvas");
+  const mctx = mainCanvas.getContext("2d");
+  const miniCanvas = document.getElementById("miniCanvas");
+  const kctx = miniCanvas.getContext("2d");
+  const presetSelect = document.getElementById("presetSelect");
+  const btnSaveCase = document.getElementById("btnSaveCase");
+  const btnDeleteCase = document.getElementById("btnDeleteCase");
+  const windSlider = document.getElementById("windSlider");
+  const windInput = document.getElementById("windInput");
+  const windBadge = document.getElementById("windBadge");
+  const sideTolSlider = document.getElementById("sideTolSlider");
+  const sideTolVal = document.getElementById("sideTolVal");
+  const minAreaSlider = document.getElementById("minAreaSlider");
+  const minAreaVal = document.getElementById("minAreaVal");
+  const snapSelect = document.getElementById("snapSelect");
+  const btnDeleteVert = document.getElementById("btnDeleteVert");
+  const btnUndo = document.getElementById("btnUndo");
+  const btnRedo = document.getElementById("btnRedo");
+  const siteListEl = document.getElementById("siteList");
+  const siteCountBadge = document.getElementById("siteCountBadge");
+  const coordInfo = document.getElementById("coordInfo");
+  const statInfo = document.getElementById("statInfo");
+  const modeHint = document.getElementById("modeHint");
+  const warnBanner = document.getElementById("warnBanner");
+  const notesInput = document.getElementById("notesInput");
+  const toastEl = document.getElementById("toast");
+  const saveModal = document.getElementById("saveModal");
+  const saveNameInput = document.getElementById("saveNameInput");
+  const btnSaveCancel = document.getElementById("btnSaveCancel");
+  const btnSaveConfirm = document.getElementById("btnSaveConfirm");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toastEl.classList.remove("show"), 1800);
+  }
+
+  function snapshotGeom() {
+    return JSON.stringify({
+      outer: state.outer,
+      holes: state.holes,
+      windDeg: state.windDeg,
+      sideTolDeg: state.sideTolDeg,
+      minAreaPct: state.minAreaPct,
+    });
+  }
+
+  function pushUndo() {
+    const snap = snapshotGeom();
+    if (state.history.length && state.history[state.history.length - 1] === snap) return;
+    state.history.push(snap);
+    if (state.history.length > 60) state.history.shift();
+    state.redoStack = [];
+    updateHistoryButtons();
+  }
+
+  function restoreGeom(snap) {
+    const d = JSON.parse(snap);
+    state.outer = d.outer;
+    state.holes = d.holes;
+    state.windDeg = d.windDeg;
+    state.sideTolDeg = d.sideTolDeg;
+    state.minAreaPct = d.minAreaPct;
+    state.selected = null;
+    syncInputsFromState();
+    recompute();
+  }
+
+  function updateHistoryButtons() {
+    btnUndo.disabled = state.history.length === 0;
+    btnRedo.disabled = state.redoStack.length === 0;
+  }
+
+  function scheduleDraftSave() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          presetId: state.presetId,
+          outer: state.outer,
+          holes: state.holes,
+          windDeg: state.windDeg,
+          sideTolDeg: state.sideTolDeg,
+          minAreaPct: state.minAreaPct,
+          verdict: state.verdict,
+          notes: state.notes,
+        }));
+      } catch (_) {}
+    }, 350);
+  }
+
+  function windArrowSymbol(deg) {
+    const d = ((deg % 360) + 360) % 360;
+    if (d >= 337.5 || d < 22.5) return "→";
+    if (d < 67.5) return "↘";
+    if (d < 112.5) return "↓";
+    if (d < 157.5) return "↙";
+    if (d < 202.5) return "←";
+    if (d < 247.5) return "↖";
+    if (d < 292.5) return "↑";
+    return "↗";
+  }
+
+  function syncInputsFromState() {
+    windSlider.value = state.windDeg;
+    windInput.value = state.windDeg;
+    windBadge.textContent = `${state.windDeg}° ${windArrowSymbol(state.windDeg)}`;
+    sideTolSlider.value = state.sideTolDeg;
+    sideTolVal.textContent = `${state.sideTolDeg}°`;
+    minAreaSlider.value = state.minAreaPct;
+    minAreaVal.textContent = `${state.minAreaPct}%`;
+    notesInput.value = state.notes || "";
+    document.querySelectorAll('input[name="verdict"]').forEach(el => {
+      el.checked = el.value === state.verdict;
+    });
+    btnDeleteVert.disabled = !canDeleteSelected();
+  }
+
+  function canDeleteSelected() {
+    if (!state.selected) return false;
+    if (state.selected.ring === "outer") return state.outer.length > 3;
+    const h = state.holes[state.selected.ring];
+    return Boolean(h && h.length > 3);
+  }
+
+  function recompute() {
+    state.result = computeNotionalSites(
+      state.outer,
+      state.holes,
+      state.windDeg,
+      state.sideTolDeg,
+      state.minAreaPct,
+    );
+    if (state.focusSiteId && !state.result.sites.some(s => s.id === state.focusSiteId)) {
+      state.focusSiteId = null;
+    }
+    const r = state.result;
+    const pct = r.totalArea > EPS ? ((r.siteAreaSum / r.totalArea) * 100).toFixed(1) : "-";
+    const totalVerts = state.outer.length + state.holes.reduce((s, h) => s + h.length, 0);
+    statInfo.textContent = `顶点 ${totalVerts}${state.holes.length ? ` (洞 ${state.holes.length})` : ""} · 拆分 ${r.sites.length} 块 · 面积守恒 ${pct}%`;
+    if (r.selfIntersect) {
+      warnBanner.textContent = "检测到多边形自交，请拖动交叉顶点还原后再核对拆分结果";
+      warnBanner.classList.add("show");
+    } else {
+      warnBanner.classList.remove("show");
+    }
+    btnDeleteVert.disabled = !canDeleteSelected();
+    renderSiteList();
+    drawMain();
+    drawMini();
+    scheduleDraftSave();
+  }
+
+  function renderSiteList() {
+    const sites = state.result.sites;
+    siteCountBadge.textContent = `${sites.length} 块`;
+    siteListEl.innerHTML = "";
+    sites.forEach(site => {
+      const card = document.createElement("div");
+      card.className = "site-card" + (state.focusSiteId === site.id ? " focused" : "");
+      card.innerHTML = `
+        <span class="site-swatch" style="background:${site.color.solid};border-color:${site.color.stroke}"></span>
+        <div class="site-info">
+          <div class="site-name">${site.id}（${site.color.name}）</div>
+          <div class="site-meta">迎风宽 ${site.windSpan.toFixed(0)} · ${site.vertexCount} 点${site.polygons.length > 1 ? ` · ${site.polygons.length}环` : ""}</div>
+        </div>
+        <span class="site-pct" style="color:${site.color.stroke}">${site.areaPct.toFixed(1)}%</span>
+      `;
+      card.onmouseenter = () => { state.hoverSiteId = site.id; drawMain(); };
+      card.onmouseleave = () => { state.hoverSiteId = null; drawMain(); };
+      card.onclick = () => {
+        state.focusSiteId = state.focusSiteId === site.id ? null : site.id;
+        renderSiteList();
+        drawMain();
+      };
+      siteListEl.appendChild(card);
+    });
+  }
+
+  // ---------------- Coordinate Transforms ----------------
+  const w2s = ([wx, wy]) => [
+    wx * state.view.scale + state.view.tx,
+    wy * state.view.scale + state.view.ty,
+  ];
+  const s2w = ([sx, sy]) => [
+    (sx - state.view.tx) / state.view.scale,
+    (sy - state.view.ty) / state.view.scale,
+  ];
+  const snapVal = (v) => state.snap > 0 ? Math.round(v / state.snap) * state.snap : Math.round(v * 10) / 10;
+  const snapPt = ([x, y]) => [snapVal(x), snapVal(y)];
+
+  function fitView() {
+    const cw = mainCanvas.clientWidth || 720;
+    const ch = mainCanvas.clientHeight || 540;
+    if (!state.outer.length) {
+      drawMain();
+      return;
+    }
+    const pts = state.outer;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of pts) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    const bw = Math.max(100, maxX - minX);
+    const bh = Math.max(100, maxY - minY);
+    const pad = 76;
+    const scale = Math.min((cw - pad * 2) / bw, (ch - pad * 2) / bh);
+    state.view.scale = Math.max(0.15, Math.min(4, scale));
+    state.view.tx = (cw - bw * state.view.scale) / 2 - minX * state.view.scale;
+    state.view.ty = (ch - bh * state.view.scale) / 2 - minY * state.view.scale;
+    drawMain();
+  }
+
+  // ---------------- Main Canvas Rendering ----------------
+  function drawMain() {
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const cw = mainCanvas.clientWidth || 720;
+    const ch = mainCanvas.clientHeight || 540;
+    if (mainCanvas.width !== Math.round(cw * dpr) || mainCanvas.height !== Math.round(ch * dpr)) {
+      mainCanvas.width = Math.round(cw * dpr);
+      mainCanvas.height = Math.round(ch * dpr);
+    }
+    const ctx = mctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Optional grid
+    if (state.showGrid) {
+      const stepWorld = state.snap >= 10 ? state.snap * 2 : 20;
+      const stepPx = stepWorld * state.view.scale;
+      const step = stepPx < 14 ? stepWorld * Math.ceil(14 / stepPx) : stepWorld;
+      const [x0, y0] = s2w([0, 0]);
+      const [x1, y1] = s2w([cw, ch]);
+      ctx.strokeStyle = "rgba(100,116,139,0.14)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let gx = Math.floor(x0 / step) * step; gx <= x1; gx += step) {
+        const sx = gx * state.view.scale + state.view.tx;
+        ctx.moveTo(sx, 0); ctx.lineTo(sx, ch);
+      }
+      for (let gy = Math.floor(y0 / step) * step; gy <= y1; gy += step) {
+        const sy = gy * state.view.scale + state.view.ty;
+        ctx.moveTo(0, sy); ctx.lineTo(cw, sy);
+      }
+      ctx.stroke();
+    }
+
+    // Draw generated Notional Sites (fill exact trapezoids to avoid any sub-pixel seam, stroke merged outer loop!)
+    const activeHighlight = state.hoverSiteId || state.focusSiteId;
+    for (const site of state.result.sites) {
+      const dim = activeHighlight && activeHighlight !== site.id;
+      ctx.save();
+      ctx.globalAlpha = dim ? 0.25 : 1;
+      ctx.fillStyle = site.color.fill;
+      for (const poly of site.trapsXY) {
+        ctx.beginPath();
+        poly.forEach((pt, idx) => {
+          const [sx, sy] = w2s(pt);
+          if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Subtle crisp outline per merged polygon
+      ctx.strokeStyle = site.color.stroke;
+      ctx.lineWidth = activeHighlight === site.id ? 2.6 : 1.1;
+      for (const lp of site.polygons) {
+        ctx.beginPath();
+        lp.forEach((pt, idx) => {
+          const [sx, sy] = w2s(pt);
+          if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Draw original outer boundary & holes
+    if (state.outer.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      state.outer.forEach((pt, i) => {
+        const [sx, sy] = w2s(pt);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const hole of state.holes) {
+      if (hole.length < 2) continue;
+      ctx.save();
+      ctx.fillStyle = "#f1f5f9";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      hole.forEach((pt, i) => {
+        const [sx, sy] = w2s(pt);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Highlight continuous windward edges
+    if (state.showWindEdges) {
+      for (const site of state.result.sites) {
+        const dim = activeHighlight && activeHighlight !== site.id;
+        ctx.save();
+        ctx.globalAlpha = dim ? 0.2 : 0.95;
+        ctx.strokeStyle = site.color.stroke;
+        ctx.lineWidth = activeHighlight === site.id ? 4.2 : 3.2;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        for (const [a, b] of site.windEdges) {
+          const [ax, ay] = w2s(a);
+          const [bx, by] = w2s(b);
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Highlight downwind truncation cut lines
+    if (state.showCutLines && state.result.cutLines.length) {
+      ctx.save();
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      for (const [a, b] of state.result.cutLines) {
+        const [ax, ay] = w2s(a);
+        const [bx, by] = w2s(b);
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Site labels (S1, S2...)
+    if (state.showLabels) {
+      ctx.save();
+      ctx.font = "bold 12px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const site of state.result.sites) {
+        const [cx, cy] = w2s(site.centroid);
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.strokeStyle = site.color.stroke;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(cx - 16, cy - 10, 32, 20, 10) : ctx.rect(cx - 16, cy - 10, 32, 20);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = site.color.stroke;
+        ctx.fillText(site.id, cx, cy + 0.5);
+      }
+      ctx.restore();
+    }
+
+    // Hover edge insert hint
+    if (state.mode === "edit" && state.hoverEdge && !state.hoverVert && !drag) {
+      const [px, py] = w2s(state.hoverEdge.point);
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(px, py, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Vertices for outer & holes
+    const drawRingVerts = (ring, ringKey) => {
+      for (let i = 0; i < ring.length; i++) {
+        const [sx, sy] = w2s(ring[i]);
+        const isSel = state.selected && state.selected.ring === ringKey && state.selected.idx === i;
+        const isHov = state.hoverVert && state.hoverVert.ring === ringKey && state.hoverVert.idx === i;
+        ctx.fillStyle = isSel ? "#f59e0b" : (isHov ? "#2563eb" : "#ffffff");
+        ctx.strokeStyle = isSel ? "#92400e" : (ringKey === "outer" ? "#111827" : "#475569");
+        ctx.lineWidth = isSel || isHov ? 2.2 : 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, isSel || isHov ? 6 : 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (state.showVerts) {
+          ctx.fillStyle = "#111827";
+          ctx.font = "11px ui-monospace, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText(ringKey === "outer" ? String(i + 1) : `H${ringKey + 1}.${i + 1}`, sx + 7, sy - 6);
+        }
+      }
+    };
+    if (state.mode === "edit") {
+      drawRingVerts(state.outer, "outer");
+      state.holes.forEach((h, hi) => drawRingVerts(h, hi));
+    }
+
+    // In-progress drawing polyline
+    if ((state.mode === "draw" || state.mode === "hole") && state.drawPts.length > 0) {
+      ctx.save();
+      ctx.strokeStyle = state.mode === "hole" ? "#db2777" : "#2563eb";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      state.drawPts.forEach((pt, i) => {
+        const [sx, sy] = w2s(pt);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      const [mx, my] = w2s(snapPt(mouseWorld));
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      state.drawPts.forEach((pt, i) => {
+        const [sx, sy] = w2s(pt);
+        ctx.fillStyle = i === 0 ? "#16a34a" : "#ffffff";
+        ctx.strokeStyle = state.mode === "hole" ? "#db2777" : "#2563eb";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, i === 0 ? 6 : 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // Interactive Wind Direction Compass (top-left)
+    const { cx, cy, r } = state.compass;
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    const wr = (state.windDeg * Math.PI) / 180;
+    const dx = Math.cos(wr), dy = Math.sin(wr);
+    const ax1 = cx - dx * (r - 10), ay1 = cy - dy * (r - 10);
+    const ax2 = cx + dx * (r - 8), ay2 = cy + dy * (r - 8);
+    ctx.strokeStyle = "#2563eb";
+    ctx.fillStyle = "#2563eb";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(ax2 + dx * 4, ay2 + dy * 4);
+    ctx.lineTo(ax2 - Math.cos(wr - 0.6) * 9, ay2 - Math.sin(wr - 0.6) * 9);
+    ctx.lineTo(ax2 - Math.cos(wr + 0.6) * 9, ay2 - Math.sin(wr + 0.6) * 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 11px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`风向 ${state.windDeg}°`, cx, cy + r + 14);
+    ctx.restore();
+  }
+
+  // ---------------- Mini Individual Site Tiles ----------------
+  function drawMini() {
+    const sites = state.result.sites;
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    const w = miniCanvas.clientWidth || 320;
+    const cols = sites.length <= 2 ? 2 : 3;
+    const rows = Math.max(1, Math.ceil(sites.length / cols));
+    const tileH = 92;
+    const gap = 6;
+    const h = rows * tileH + (rows + 1) * gap;
+    miniCanvas.style.height = h + "px";
+    if (miniCanvas.width !== Math.round(w * dpr) || miniCanvas.height !== Math.round(h * dpr)) {
+      miniCanvas.width = Math.round(w * dpr);
+      miniCanvas.height = Math.round(h * dpr);
+    }
+    const ctx = kctx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(0, 0, w, h);
+    if (!sites.length) return;
+
+    // Overall bbox for consistent scale context
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of state.outer) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    const bw = Math.max(10, maxX - minX);
+    const bh = Math.max(10, maxY - minY);
+    const tw = (w - gap * (cols + 1)) / cols;
+
+    sites.forEach((site, i) => {
+      const col = i % cols;
+      const row = Math.floor(i / cols);
+      const tx = gap + col * (tw + gap);
+      const ty = gap + row * (tileH + gap);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = state.focusSiteId === site.id ? site.color.stroke : "#dfe4ec";
+      ctx.lineWidth = state.focusSiteId === site.id ? 1.8 : 1;
+      ctx.fillRect(tx, ty, tw, tileH);
+      ctx.strokeRect(tx, ty, tw, tileH);
+
+      const s = Math.min((tw - 14) / bw, (tileH - 30) / bh);
+      const ox = tx + (tw - bw * s) / 2 - minX * s;
+      const oy = ty + 18 + (tileH - 26 - bh * s) / 2 - minY * s;
+      const tp = ([x, y]) => [ox + x * s, oy + y * s];
+
+      // Ghost outer reference
+      ctx.strokeStyle = "rgba(100,116,139,0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      state.outer.forEach((pt, idx) => {
+        const [px, py] = tp(pt);
+        if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.closePath();
+      ctx.stroke();
+
+      // Solid site fill
+      ctx.fillStyle = site.color.fill;
+      for (const poly of site.trapsXY) {
+        ctx.beginPath();
+        poly.forEach((pt, idx) => {
+          const [px, py] = tp(pt);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.strokeStyle = site.color.stroke;
+      ctx.lineWidth = 1.2;
+      for (const lp of site.polygons) {
+        ctx.beginPath();
+        lp.forEach((pt, idx) => {
+          const [px, py] = tp(pt);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      }
+      // Bold windward edge
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (const [a, b] of site.windEdges) {
+        const [ax, ay] = tp(a);
+        const [bx, by] = tp(b);
+        ctx.moveTo(ax, ay); ctx.lineTo(bx, by);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = site.color.stroke;
+      ctx.font = "bold 11px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(site.id, tx + 5, ty + 12);
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px ui-monospace, monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(site.areaPct.toFixed(1) + "%", tx + tw - 5, ty + 12);
+    });
+  }
+
+  // ---------------- Hit Testing ----------------
+  function hitVertex(sx, sy, tol = 9) {
+    const check = (ring, ringKey) => {
+      for (let i = 0; i < ring.length; i++) {
+        const [vx, vy] = w2s(ring[i]);
+        if (Math.hypot(sx - vx, sy - vy) <= tol) return { ring: ringKey, idx: i };
+      }
+      return null;
+    };
+    const o = check(state.outer, "outer");
+    if (o) return o;
+    for (let hi = 0; hi < state.holes.length; hi++) {
+      const h = check(state.holes[hi], hi);
+      if (h) return h;
+    }
+    return null;
+  }
+
+  function hitEdge(sx, sy, tol = 8) {
+    const wp = s2w([sx, sy]);
+    let best = null;
+    const check = (ring, ringKey) => {
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length];
+        const proj = projectToSegment(wp, a, b);
+        const [psx, psy] = w2s(proj.point);
+        const d = Math.hypot(sx - psx, sy - psy);
+        if (d <= tol && (!best || d < best.distPx)) {
+          best = { ring: ringKey, idx: i, point: proj.point, distPx: d };
+        }
+      }
+    };
+    check(state.outer, "outer");
+    state.holes.forEach((h, hi) => check(h, hi));
+    return best;
+  }
+
+  function getRing(ringKey) {
+    return ringKey === "outer" ? state.outer : state.holes[ringKey];
+  }
+
+  function hitCompass(sx, sy) {
+    return Math.hypot(sx - state.compass.cx, sy - state.compass.cy) <= state.compass.r + 6;
+  }
+
+  // ---------------- Mouse & Keyboard Interactions ----------------
+  function setMode(mode) {
+    if (mode === "hole" && state.outer.length < 3) {
+      showToast("请先绘制或选择一个外轮廓地块");
+      return;
+    }
+    const prevMode = state.mode;
+    state.mode = mode;
+    state.drawPts = [];
+    if (mode === "draw" && prevMode !== "draw" && state.outer.length > 0) {
+      pushUndo();
+      state.outer = [];
+      state.holes = [];
+      state.selected = null;
+      state.hoverVert = null;
+      state.hoverEdge = null;
+      state.focusSiteId = null;
+      recompute();
+    }
+    document.getElementById("modeEdit").classList.toggle("active", mode === "edit");
+    document.getElementById("modeDraw").classList.toggle("active", mode === "draw");
+    document.getElementById("modeHole").classList.toggle("active", mode === "hole");
+    mainCanvas.style.cursor = mode === "edit" ? "default" : "crosshair";
+    if (mode === "edit") {
+      modeHint.textContent = "拖拽编辑：拖顶点实时重算 · 双击边插点 · 右键点删除 · 方向键微调（Shift×10） · 滚轮缩放 · 右键拖空白平移";
+    } else if (mode === "draw") {
+      modeHint.textContent = "绘制新地块（已清空旧地块）：左键依次加点 · 点绿色起点/双击/Enter 闭合 · Backspace 退一点 · Esc 取消并恢复";
+    } else {
+      modeHint.textContent = "添加洞口/中庭：在地块内依次点洞口顶点 · 点绿色起点/双击/Enter 闭合 · Esc 取消";
+    }
+    drawMain();
+  }
+
+  function closeDrawPolygon() {
+    if (state.drawPts.length < 3) {
+      showToast("至少需要 3 个顶点才能闭合");
+      return;
+    }
+    pushUndo();
+    const pts = state.drawPts.map(p => p.slice());
+    if (state.mode === "draw") {
+      state.outer = pts;
+      state.holes = [];
+      state.selected = null;
+      state.focusSiteId = null;
+    } else {
+      state.holes.push(pts);
+    }
+    state.drawPts = [];
+    setMode("edit");
+    recompute();
+    showToast(state.mode === "edit" ? "已生成新轮廓并完成拆分" : "");
+  }
+
+  mainCanvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  mainCanvas.addEventListener("mousedown", e => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    mouseWorld = s2w([sx, sy]);
+
+    if (hitCompass(sx, sy) && e.button === 0) {
+      pushUndo();
+      drag = { kind: "compass" };
+      updateWindFromPointer(sx, sy);
+      return;
+    }
+
+    if (e.button === 1 || spaceDown || (e.button === 2 && !hitVertex(sx, sy))) {
+      drag = { kind: "pan", startX: sx, startY: sy, tx: state.view.tx, ty: state.view.ty };
+      mainCanvas.style.cursor = "grabbing";
+      return;
+    }
+
+    if (e.button === 2 && state.mode === "edit") {
+      const hv = hitVertex(sx, sy);
+      if (hv) {
+        const ring = getRing(hv.ring);
+        if (ring.length > 3) {
+          pushUndo();
+          ring.splice(hv.idx, 1);
+          state.selected = null;
+          recompute();
+          showToast("已删除顶点");
+        } else {
+          showToast("至少保留 3 个顶点");
+        }
+      }
+      return;
+    }
+
+    if (e.button !== 0) return;
+
+    if (state.mode === "draw" || state.mode === "hole") {
+      const pt = snapPt(mouseWorld);
+      if (state.drawPts.length >= 3) {
+        const [fx, fy] = w2s(state.drawPts[0]);
+        if (Math.hypot(sx - fx, sy - fy) <= 10) {
+          closeDrawPolygon();
+          return;
+        }
+      }
+      state.drawPts.push(pt);
+      drawMain();
+      return;
+    }
+
+    const hv = hitVertex(sx, sy);
+    if (hv) {
+      pushUndo();
+      state.selected = hv;
+      drag = { kind: "vert", ring: hv.ring, idx: hv.idx };
+      btnDeleteVert.disabled = !canDeleteSelected();
+      drawMain();
+    } else {
+      state.selected = null;
+      btnDeleteVert.disabled = true;
+      drawMain();
+    }
+  });
+
+  function updateWindFromPointer(sx, sy) {
+    const deg = Math.round(((Math.atan2(sy - state.compass.cy, sx - state.compass.cx) * 180) / Math.PI + 360) % 360);
+    state.windDeg = deg;
+    syncInputsFromState();
+    recompute();
+  }
+
+  window.addEventListener("mousemove", e => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    mouseWorld = s2w([sx, sy]);
+    const sp = snapPt(mouseWorld);
+    coordInfo.textContent = `x: ${sp[0].toFixed(0)}, y: ${sp[1].toFixed(0)}`;
+
+    if (drag) {
+      if (drag.kind === "compass") {
+        updateWindFromPointer(sx, sy);
+      } else if (drag.kind === "pan") {
+        state.view.tx = drag.tx + (sx - drag.startX);
+        state.view.ty = drag.ty + (sy - drag.startY);
+        drawMain();
+      } else if (drag.kind === "vert") {
+        const ring = getRing(drag.ring);
+        ring[drag.idx] = snapPt(mouseWorld);
+        recompute();
+      }
+      return;
+    }
+
+    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      if (state.mode === "edit") {
+        state.hoverVert = hitVertex(sx, sy);
+        state.hoverEdge = state.hoverVert ? null : hitEdge(sx, sy);
+        mainCanvas.style.cursor = hitCompass(sx, sy) ? "pointer" : (state.hoverVert ? "move" : (state.hoverEdge ? "copy" : "default"));
+        drawMain();
+      } else {
+        drawMain();
+      }
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (drag) {
+      drag = null;
+      mainCanvas.style.cursor = state.mode === "edit" ? "default" : "crosshair";
+    }
+  });
+
+  mainCanvas.addEventListener("dblclick", e => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    if (state.mode === "draw" || state.mode === "hole") {
+      if (state.drawPts.length >= 3) closeDrawPolygon();
+      return;
+    }
+    const he = hitEdge(sx, sy, 10);
+    if (he) {
+      pushUndo();
+      const ring = getRing(he.ring);
+      ring.splice(he.idx + 1, 0, snapPt(he.point));
+      state.selected = { ring: he.ring, idx: he.idx + 1 };
+      recompute();
+      showToast("已在线段上插入顶点");
+    }
+  });
+
+  mainCanvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const [wx, wy] = s2w([sx, sy]);
+    const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+    state.view.scale = Math.max(0.15, Math.min(8, state.view.scale * factor));
+    state.view.tx = sx - wx * state.view.scale;
+    state.view.ty = sy - wy * state.view.scale;
+    drawMain();
+  }, { passive: false });
+
+  window.addEventListener("keydown", e => {
+    const tag = (e.target && e.target.tagName) || "";
+    const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    if (saveModal.classList.contains("show")) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeSaveModal();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        commitSaveCase(saveNameInput.value);
+      }
+      return;
+    }
+    if (e.code === "Space" && !inInput) { spaceDown = true; mainCanvas.style.cursor = "grab"; }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      e.preventDefault();
+      saveCurrentCase();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && !inInput) {
+      e.preventDefault();
+      if (e.shiftKey) doRedo(); else doUndo();
+      return;
+    }
+    if (inInput) return;
+    if (state.mode === "draw" || state.mode === "hole") {
+      if (e.key === "Enter") closeDrawPolygon();
+      else if (e.key === "Escape") {
+        const wasDraw = state.mode === "draw";
+        state.drawPts = [];
+        setMode("edit");
+        if (wasDraw && state.outer.length === 0 && state.history.length > 0) doUndo();
+      }
+      else if (e.key === "Backspace") { state.drawPts.pop(); drawMain(); }
+      return;
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && canDeleteSelected()) {
+      deleteSelectedVertex();
+    } else if (state.selected && ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      pushUndo();
+      const step = e.shiftKey ? (state.snap || 1) * 10 : (state.snap || 1);
+      const ring = getRing(state.selected.ring);
+      const p = ring[state.selected.idx];
+      if (e.key === "ArrowLeft") p[0] -= step;
+      if (e.key === "ArrowRight") p[0] += step;
+      if (e.key === "ArrowUp") p[1] -= step;
+      if (e.key === "ArrowDown") p[1] += step;
+      recompute();
+    }
+  });
+  window.addEventListener("keyup", e => {
+    if (e.code === "Space") { spaceDown = false; mainCanvas.style.cursor = state.mode === "edit" ? "default" : "crosshair"; }
+  });
+
+  function deleteSelectedVertex() {
+    if (!canDeleteSelected()) return;
+    pushUndo();
+    const ring = getRing(state.selected.ring);
+    ring.splice(state.selected.idx, 1);
+    state.selected = null;
+    recompute();
+  }
+
+  function doUndo() {
+    if (!state.history.length) return;
+    state.redoStack.push(snapshotGeom());
+    restoreGeom(state.history.pop());
+    updateHistoryButtons();
+  }
+  function doRedo() {
+    if (!state.redoStack.length) return;
+    state.history.push(snapshotGeom());
+    restoreGeom(state.redoStack.pop());
+    updateHistoryButtons();
+  }
+
+  // ---------------- Controls & Serialization ----------------
+  function loadSavedCasesFromStorage() {
+    try {
+      const raw = localStorage.getItem(SAVED_CASES_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(c => c && c.id && Array.isArray(c.outer) && c.outer.length >= 3) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  // Fallback cache so Save works in memory even when file:// or WebView blocks localStorage.
+  let savedCasesCache = loadSavedCasesFromStorage();
+
+  function loadSavedCases() {
+    return savedCasesCache;
+  }
+
+  function persistSavedCases(list) {
+    savedCasesCache = list;
+    try {
+      localStorage.setItem(SAVED_CASES_KEY, JSON.stringify(list));
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function renderPresetOptions() {
+    const saved = loadSavedCases();
+    presetSelect.innerHTML = "";
+    const gBuiltin = document.createElement("optgroup");
+    gBuiltin.label = "内置预设";
+    PRESETS.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.title;
+      gBuiltin.appendChild(opt);
+    });
+    presetSelect.appendChild(gBuiltin);
+
+    if (saved.length > 0) {
+      const gSaved = document.createElement("optgroup");
+      gSaved.label = `已保存案例（${saved.length}）`;
+      saved.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.title;
+        gSaved.appendChild(opt);
+      });
+      presetSelect.appendChild(gSaved);
+    }
+    presetSelect.value = state.presetId;
+    btnDeleteCase.disabled = !saved.some(c => c.id === state.presetId);
+  }
+
+  function openSaveModal() {
+    if (state.mode === "draw" && state.outer.length < 3) {
+      showToast("请先闭合当前绘制的地块后再保存");
+      return;
+    }
+    if (state.outer.length < 3) {
+      showToast("请先完成至少 3 个顶点的地块绘制");
+      return;
+    }
+    const saved = loadSavedCases();
+    const curSaved = saved.find(c => c.id === state.presetId);
+    saveNameInput.value = curSaved ? curSaved.title : `自定义案例 ${saved.length + 1}`;
+    saveModal.classList.add("show");
+    if (typeof saveNameInput.focus === "function") saveNameInput.focus();
+    if (typeof saveNameInput.select === "function") saveNameInput.select();
+  }
+
+  function closeSaveModal() {
+    saveModal.classList.remove("show");
+  }
+
+  function commitSaveCase(rawName) {
+    if (state.mode === "draw" && state.outer.length < 3) {
+      showToast("请先闭合当前绘制的地块后再保存");
+      closeSaveModal();
+      return null;
+    }
+    if (state.outer.length < 3) {
+      showToast("请先完成至少 3 个顶点的地块绘制");
+      closeSaveModal();
+      return null;
+    }
+    const title = String(rawName == null ? "" : rawName).trim();
+    if (!title) {
+      showToast("案例名称不能为空");
+      if (typeof saveNameInput.focus === "function") saveNameInput.focus();
+      return null;
+    }
+    const saved = loadSavedCases().slice();
+    const existingIdx = saved.findIndex(c => c.title === title);
+    const rec = {
+      id: existingIdx >= 0 ? saved[existingIdx].id : `saved_${Date.now()}`,
+      title,
+      windDeg: state.windDeg,
+      sideTolDeg: state.sideTolDeg,
+      minAreaPct: state.minAreaPct,
+      outer: state.outer.map(([x, y]) => [round2(x), round2(y)]),
+      holes: state.holes.map(h => h.map(([x, y]) => [round2(x), round2(y)])),
+      verdict: state.verdict,
+      notes: state.notes,
+      savedAt: new Date().toISOString(),
+    };
+    if (existingIdx >= 0) saved[existingIdx] = rec;
+    else saved.push(rec);
+    const persisted = persistSavedCases(saved);
+    state.presetId = rec.id;
+    renderPresetOptions();
+    scheduleDraftSave();
+    closeSaveModal();
+    const suffix = persisted ? "" : "，当前浏览器限制本地存储，刷新后会丢失，可点导出 JSON";
+    showToast(`已保存案例：${title}（共 ${saved.length} 个）${suffix}`);
+    return rec;
+  }
+
+  function saveCurrentCase() {
+    openSaveModal();
+  }
+
+  function deleteCurrentSavedCase() {
+    const saved = loadSavedCases().slice();
+    const idx = saved.findIndex(c => c.id === state.presetId);
+    if (idx < 0) return;
+    const removed = saved[idx].title;
+    saved.splice(idx, 1);
+    persistSavedCases(saved);
+    renderPresetOptions();
+    loadPreset(PRESETS[0].id);
+    showToast(`已删除案例：${removed}`);
+  }
+
+  function loadPreset(id) {
+    const saved = loadSavedCases();
+    const savedItem = saved.find(x => x.id === id);
+    const p = savedItem || PRESETS.find(x => x.id === id) || PRESETS[0];
+    pushUndo();
+    state.presetId = p.id;
+    state.outer = p.outer.map(pt => pt.slice());
+    state.holes = (p.holes || []).map(h => h.map(pt => pt.slice()));
+    state.windDeg = Number.isFinite(p.windDeg) ? p.windDeg : 270;
+    state.sideTolDeg = Number.isFinite(p.sideTolDeg) ? p.sideTolDeg : 0;
+    state.minAreaPct = Number.isFinite(p.minAreaPct) ? p.minAreaPct : 0;
+    state.verdict = savedItem && savedItem.verdict ? savedItem.verdict : "discuss";
+    state.notes = savedItem && typeof savedItem.notes === "string" ? savedItem.notes : "";
+    state.selected = null;
+    state.focusSiteId = null;
+    if (state.mode !== "edit") setMode("edit");
+    renderPresetOptions();
+    syncInputsFromState();
+    fitView();
+    recompute();
+  }
+
+  function buildExportPayload() {
+    return {
+      schemaVersion: 1,
+      tool: "notional-site-split-demo",
+      rule: "continuous-windward-edge + downwind-truncation",
+      presetId: state.presetId,
+      params: {
+        windDeg: state.windDeg,
+        sideTolDeg: state.sideTolDeg,
+        minAreaPct: state.minAreaPct,
+      },
+      input: {
+        outer: state.outer.map(([x, y]) => [round2(x), round2(y)]),
+        holes: state.holes.map(h => h.map(([x, y]) => [round2(x), round2(y)])),
+      },
+      result: {
+        siteCount: state.result.sites.length,
+        totalArea: round2(state.result.totalArea),
+        areaConservationPct: state.result.totalArea > EPS ? round2((state.result.siteAreaSum / state.result.totalArea) * 100) : 0,
+        sites: state.result.sites.map(s => ({
+          id: s.id,
+          area: round2(s.area),
+          areaPct: round2(s.areaPct),
+          windSpan: round2(s.windSpan),
+          polygons: s.polygons.map(lp => lp.map(([x, y]) => [round2(x), round2(y)])),
+        })),
+      },
+      review: {
+        verdict: state.verdict,
+        notes: state.notes,
+      },
+      createdAt: new Date().toISOString(),
+    };
+  }
+  const round2 = v => Math.round(v * 100) / 100;
+
+  presetSelect.onchange = () => loadPreset(presetSelect.value);
+  btnSaveCase.onclick = saveCurrentCase;
+  btnDeleteCase.onclick = deleteCurrentSavedCase;
+  btnSaveCancel.onclick = closeSaveModal;
+  btnSaveConfirm.onclick = () => commitSaveCase(saveNameInput.value);
+  saveModal.onclick = e => { if (e.target === saveModal) closeSaveModal(); };
+  saveNameInput.onkeydown = e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitSaveCase(saveNameInput.value);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      closeSaveModal();
+    }
+  };
+
+  document.getElementById("modeEdit").onclick = () => setMode("edit");
+  document.getElementById("modeDraw").onclick = () => setMode("draw");
+  document.getElementById("modeHole").onclick = () => setMode("hole");
+  document.getElementById("btnClearHoles").onclick = () => {
+    if (!state.holes.length) return;
+    pushUndo();
+    state.holes = [];
+    recompute();
+    showToast("已清空所有洞口");
+  };
+  btnUndo.onclick = doUndo;
+  btnRedo.onclick = doRedo;
+  document.getElementById("btnFit").onclick = fitView;
+  btnDeleteVert.onclick = deleteSelectedVertex;
+
+  windSlider.oninput = () => {
+    state.windDeg = Number(windSlider.value) || 0;
+    syncInputsFromState();
+    recompute();
+  };
+  windInput.onchange = () => {
+    state.windDeg = ((Math.round(Number(windInput.value) || 0) % 360) + 360) % 360;
+    syncInputsFromState();
+    recompute();
+  };
+  document.querySelectorAll("[data-wind]").forEach(b => {
+    b.onclick = () => {
+      pushUndo();
+      state.windDeg = Number(b.dataset.wind);
+      syncInputsFromState();
+      recompute();
+    };
+  });
+
+  sideTolSlider.oninput = () => {
+    state.sideTolDeg = Number(sideTolSlider.value) || 0;
+    syncInputsFromState();
+    recompute();
+  };
+  minAreaSlider.oninput = () => {
+    state.minAreaPct = Number(minAreaSlider.value) || 0;
+    syncInputsFromState();
+    recompute();
+  };
+  snapSelect.onchange = () => { state.snap = Number(snapSelect.value) || 0; drawMain(); };
+
+  document.getElementById("chkWindEdges").onchange = e => { state.showWindEdges = e.target.checked; drawMain(); };
+  document.getElementById("chkCutLines").onchange = e => { state.showCutLines = e.target.checked; drawMain(); };
+  document.getElementById("chkLabels").onchange = e => { state.showLabels = e.target.checked; drawMain(); };
+  document.getElementById("chkVerts").onchange = e => { state.showVerts = e.target.checked; drawMain(); };
+  document.getElementById("chkGrid").onchange = e => { state.showGrid = e.target.checked; drawMain(); };
+
+  document.querySelectorAll('input[name="verdict"]').forEach(el => {
+    el.onchange = () => { if (el.checked) { state.verdict = el.value; scheduleDraftSave(); } };
+  });
+  notesInput.oninput = () => { state.notes = notesInput.value; scheduleDraftSave(); };
+
+  document.getElementById("btnCopy").onclick = async () => {
+    const txt = JSON.stringify(buildExportPayload(), null, 2);
+    try {
+      await navigator.clipboard.writeText(txt);
+      showToast("已复制 JSON 到剪贴板");
+    } catch (_) {
+      showToast("复制失败，请改用「导出 JSON」");
+    }
+  };
+
+  document.getElementById("btnExport").onclick = () => {
+    const payload = buildExportPayload();
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `notional-site-${state.presetId || "custom"}-${state.windDeg}deg.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("已导出 JSON");
+  };
+
+  const fileInput = document.getElementById("fileInput");
+  document.getElementById("btnImport").onclick = () => fileInput.click();
+  fileInput.onchange = e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(String(reader.result));
+        if (!d?.input?.outer || !Array.isArray(d.input.outer) || d.input.outer.length < 3) {
+          throw new Error("缺少有效 input.outer");
+        }
+        pushUndo();
+        state.outer = d.input.outer;
+        state.holes = Array.isArray(d.input.holes) ? d.input.holes : [];
+        if (d.params) {
+          if (Number.isFinite(d.params.windDeg)) state.windDeg = d.params.windDeg;
+          if (Number.isFinite(d.params.sideTolDeg)) state.sideTolDeg = d.params.sideTolDeg;
+          if (Number.isFinite(d.params.minAreaPct)) state.minAreaPct = d.params.minAreaPct;
+        }
+        if (d.review) {
+          if (d.review.verdict) state.verdict = d.review.verdict;
+          if (typeof d.review.notes === "string") state.notes = d.review.notes;
+        }
+        syncInputsFromState();
+        fitView();
+        recompute();
+        showToast("已导入 JSON");
+      } catch (err) {
+        showToast("导入失败：" + err.message);
+      }
+      fileInput.value = "";
+    };
+    reader.readAsText(file, "utf-8");
+  };
+
+  window.addEventListener("resize", () => { drawMain(); drawMini(); });
+
+  // Restore saved draft if present, else load Preset 1 (matches user's reference image)
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      if (saved && Array.isArray(saved.outer) && saved.outer.length >= 3) {
+        state.presetId = saved.presetId || PRESETS[0].id;
+        state.outer = saved.outer;
+        state.holes = Array.isArray(saved.holes) ? saved.holes : [];
+        state.windDeg = Number.isFinite(saved.windDeg) ? saved.windDeg : 270;
+        state.sideTolDeg = Number.isFinite(saved.sideTolDeg) ? saved.sideTolDeg : 0;
+        state.minAreaPct = Number.isFinite(saved.minAreaPct) ? saved.minAreaPct : 0;
+        state.verdict = saved.verdict || "discuss";
+        state.notes = saved.notes || "";
+      }
+    }
+  } catch (_) {}
+
+  renderPresetOptions();
+  syncInputsFromState();
+  // Defer fitView one frame so layout dimensions are settled
+  requestAnimationFrame(() => {
+    fitView();
+    recompute();
+  });
+
+  // Expose algorithm for headless verification
+  window.__NOTIONAL_DEMO__ = { computeNotionalSites, PRESETS, state, setMode, saveCurrentCase, openSaveModal, closeSaveModal, commitSaveCase, loadPreset, deleteCurrentSavedCase, loadSavedCases };
+})();
+</script>
+</body>
+</html>
