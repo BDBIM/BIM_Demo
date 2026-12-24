@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-Hant">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Notional Site 拆分测试工装（连续迎风边 + 被截断）</title>
+<title>Notional Site 拆分測試工具（連續迎風邊 + 下風截斷）</title>
 <style>
   :root {
     --bg: #f4f6f9;
@@ -25,7 +25,7 @@
     padding: 0;
     height: 100%;
     overflow: hidden;
-    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-size: 13px;
     color: var(--text);
     background: var(--bg);
@@ -106,6 +106,35 @@
   button.danger:hover:not(:disabled) {
     background: var(--danger-bg);
     border-color: #fca5a5;
+  }
+  .lang-switch {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    overflow: hidden;
+    background: var(--panel);
+  }
+  .lang-switch button {
+    height: 26px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: transparent;
+  }
+  .lang-switch button + button {
+    border-left: 1px solid var(--border);
+  }
+  .lang-switch button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+  .lang-switch button:hover:not(.active) {
+    background: var(--panel-alt);
+    color: var(--text);
   }
   main {
     flex: 1;
@@ -412,24 +441,29 @@
 <div class="app">
   <header>
     <div class="header-left">
-      <span class="brand">Notional Site 拆分测试工装</span>
-      <select id="presetSelect" title="切换预设地块或已保存案例"></select>
-      <button id="btnSaveCase" title="保存当前地块、风向和评审备注到本地列表（Ctrl+S）">保存案例</button>
-      <button id="btnDeleteCase" class="danger" disabled title="删除当前选中的已保存案例">删除案例</button>
+      <span class="brand" data-i18n="brand">Notional Site 拆分測試工具</span>
+      <select id="presetSelect" data-i18n-title="presetSelectTitle" title="切換預設地塊或已儲存案例"></select>
+      <button id="btnSaveCase" data-i18n="btnSaveCase" data-i18n-title="btnSaveCaseTitle" title="儲存目前地塊、風向與評審備註至本機清單（Ctrl+S）">儲存案例</button>
+      <button id="btnDeleteCase" class="danger" disabled data-i18n="btnDeleteCase" data-i18n-title="btnDeleteCaseTitle" title="刪除目前選取的已儲存案例">刪除案例</button>
       <div class="sep"></div>
-      <button id="modeEdit" class="active" title="拖动顶点、双击插点、右键/Del删点">拖拽编辑</button>
-      <button id="modeDraw" title="点击画新外轮廓，点起点/双击/Enter 闭合">绘制新地块</button>
-      <button id="modeHole" title="在现有地块内绘制中庭/洞口">添加洞口/中庭</button>
-      <button id="btnClearHoles" class="danger" title="移除所有内部洞口">清空洞口</button>
+      <button id="modeEdit" class="active" data-i18n="modeEdit" data-i18n-title="modeEditTitle" title="拖曳頂點、雙擊插點、右鍵／Del 刪點">拖曳編輯</button>
+      <button id="modeDraw" data-i18n="modeDraw" data-i18n-title="modeDrawTitle" title="點擊繪製新外輪廓，點起點／雙擊／Enter 閉合">繪製新地塊</button>
+      <button id="modeHole" data-i18n="modeHole" data-i18n-title="modeHoleTitle" title="於現有地塊內繪製中庭／洞口">新增洞口／中庭</button>
+      <button id="btnClearHoles" class="danger" data-i18n="btnClearHoles" data-i18n-title="btnClearHolesTitle" title="移除所有內部洞口">清除洞口</button>
     </div>
     <div class="header-right">
-      <button id="btnUndo" disabled>撤销</button>
-      <button id="btnRedo" disabled>重做</button>
-      <button id="btnFit">适应视图</button>
+      <button id="btnUndo" disabled data-i18n="btnUndo">復原</button>
+      <button id="btnRedo" disabled data-i18n="btnRedo">重做</button>
+      <button id="btnFit" data-i18n="btnFit">符合視圖</button>
       <div class="sep"></div>
-      <button id="btnImport">导入 JSON</button>
-      <button id="btnCopy">复制 JSON</button>
-      <button id="btnExport" class="primary">导出 JSON</button>
+      <button id="btnImport" data-i18n="btnImport">匯入 JSON</button>
+      <button id="btnCopy" data-i18n="btnCopy">複製 JSON</button>
+      <button id="btnExport" class="primary" data-i18n="btnExport">匯出 JSON</button>
+      <div class="sep"></div>
+      <div class="lang-switch" role="group" aria-label="Language switch">
+        <button type="button" data-lang-btn="zh-Hant">繁體中文</button>
+        <button type="button" data-lang-btn="en">EN</button>
+      </div>
       <input id="fileInput" type="file" accept=".json,application/json" style="display:none" />
     </div>
   </header>
@@ -441,11 +475,11 @@
         <div id="warnBanner" class="warn-banner"></div>
       </div>
       <div class="status-bar">
-        <span id="modeHint">拖拽编辑：拖顶点实时重算 · 双击边插点 · 右键点删除 · 方向键微调（Shift×10） · 滚轮缩放 · 右键拖空白平移</span>
+        <span id="modeHint">拖曳編輯：拖動頂點即時重算 · 雙擊邊線插點 · 右鍵頂點刪除 · 方向鍵微調（Shift×10） · 滾輪縮放 · 右鍵拖曳空白處平移</span>
         <span>
           <span id="coordInfo" class="mono">x: -, y: -</span>
           &nbsp;|&nbsp;
-          <span id="statInfo" class="mono">顶点 0 · 拆分 0 块 · 守恒 -</span>
+          <span id="statInfo" class="mono">頂點 0 · 拆分 0 塊 · 面積守恆 -</span>
         </span>
       </div>
     </section>
@@ -453,7 +487,7 @@
     <aside>
       <div class="section">
         <div class="section-title">
-          <span>风向控制（也可直接拖画布左上角罗盘）</span>
+          <span data-i18n="windSectionTitle">風向控制（亦可直接拖曳畫布左上角羅盤）</span>
           <span id="windBadge" class="badge">270° ↑</span>
         </div>
         <div class="row">
@@ -473,67 +507,67 @@
 
       <div class="section">
         <div class="section-title">
-          <span>拆分规则：连续迎风边 + 被截断</span>
+          <span data-i18n="ruleSectionTitle">拆分規則：連續迎風邊 + 下風截斷</span>
         </div>
         <div class="row">
-          <label for="sideTolSlider">侧壁忽略夹角</label>
+          <label for="sideTolSlider" data-i18n="sideTolLabel">側壁忽略夾角</label>
           <input id="sideTolSlider" type="range" min="0" max="20" step="1" value="0" />
           <span id="sideTolVal" class="mono" style="width:36px;text-align:right;font-family:ui-monospace,monospace;">0°</span>
         </div>
-        <div class="hint">与风向夹角 ≤ 该值的微斜侧边不视为独立迎风边；设 0° 为严格判定。</div>
+        <div class="hint" data-i18n="sideTolHint">與風向夾角 ≤ 此值的微斜側邊不視為獨立迎風邊；設為 0° 代表嚴格判定。</div>
 
         <div class="row" style="margin-top:8px;">
-          <label for="minAreaSlider">小块合并阈值</label>
+          <label for="minAreaSlider" data-i18n="minAreaLabel">小區塊合併門檻</label>
           <input id="minAreaSlider" type="range" min="0" max="10" step="0.5" value="0" />
           <span id="minAreaVal" class="mono" style="width:36px;text-align:right;font-family:ui-monospace,monospace;">0%</span>
         </div>
-        <div class="hint">占比低于该值的子块自动并入接触最长的相邻块；0% 保留全部拆分结果。</div>
+        <div class="hint" data-i18n="minAreaHint">面積佔比低於此值的子區塊將自動併入接觸最長的相鄰區塊；0% 保留全部拆分結果。</div>
 
         <div class="checks">
-          <label><input id="chkWindEdges" type="checkbox" checked />迎风边</label>
-          <label><input id="chkCutLines" type="checkbox" checked />截断线</label>
-          <label><input id="chkLabels" type="checkbox" checked />块号</label>
-          <label><input id="chkVerts" type="checkbox" />顶点序号</label>
-          <label><input id="chkGrid" type="checkbox" checked />网格</label>
+          <label><input id="chkWindEdges" type="checkbox" checked /><span data-i18n="chkWindEdges">迎風邊</span></label>
+          <label><input id="chkCutLines" type="checkbox" checked /><span data-i18n="chkCutLines">截斷線</span></label>
+          <label><input id="chkLabels" type="checkbox" checked /><span data-i18n="chkLabels">區塊編號</span></label>
+          <label><input id="chkVerts" type="checkbox" /><span data-i18n="chkVerts">頂點序號</span></label>
+          <label><input id="chkGrid" type="checkbox" checked /><span data-i18n="chkGrid">格線</span></label>
         </div>
         <div class="row">
-          <label for="snapSelect">网格吸附</label>
+          <label for="snapSelect" data-i18n="snapLabel">格線吸附</label>
           <select id="snapSelect">
-            <option value="0">关</option>
+            <option value="0" data-i18n="snapOff">關</option>
             <option value="5" selected>5</option>
             <option value="10">10</option>
             <option value="20">20</option>
           </select>
-          <button id="btnDeleteVert" class="danger" disabled style="margin-left:auto;">删除选中点</button>
+          <button id="btnDeleteVert" class="danger" disabled style="margin-left:auto;" data-i18n="btnDeleteVert">刪除選取頂點</button>
         </div>
       </div>
 
       <div class="section">
         <div class="section-title">
-          <span>生成结果（1 色 = 1 个 Notional Site）</span>
-          <span id="siteCountBadge" class="badge">0 块</span>
+          <span data-i18n="resultSectionTitle">生成結果（1 色 = 1 個 Notional Site）</span>
+          <span id="siteCountBadge" class="badge">0 塊</span>
         </div>
         <div id="siteList" class="site-list"></div>
       </div>
 
       <div class="section">
         <div class="section-title">
-          <span>拆开独立预览</span>
-          <span style="font-size:11px;color:var(--muted);font-weight:400;">粗黑边 = 该块迎风边</span>
+          <span data-i18n="miniSectionTitle">拆開獨立預覽</span>
+          <span style="font-size:11px;color:var(--muted);font-weight:400;" data-i18n="miniLegend">粗黑邊 = 該區塊迎風邊</span>
         </div>
         <canvas id="miniCanvas" height="160"></canvas>
       </div>
 
       <div class="section">
-        <div class="section-title"><span>需求评审确认 & 备注</span></div>
+        <div class="section-title"><span data-i18n="reviewSectionTitle">需求評審確認與備註</span></div>
         <div class="verdict-row">
-          <label><input type="radio" name="verdict" value="approved" /> 合理</label>
-          <label><input type="radio" name="verdict" value="rejected" /> 不合理</label>
-          <label><input type="radio" name="verdict" value="discuss" checked /> 待讨论</label>
+          <label><input type="radio" name="verdict" value="approved" /> <span data-i18n="verdictApproved">合理</span></label>
+          <label><input type="radio" name="verdict" value="rejected" /> <span data-i18n="verdictRejected">不合理</span></label>
+          <label><input type="radio" name="verdict" value="discuss" checked /> <span data-i18n="verdictDiscuss">待討論</span></label>
         </div>
-        <textarea id="notesInput" placeholder="记录你的期望或争议点，导出 JSON 时会一并保存..."></textarea>
-        <div class="footer-tip" style="margin-top:6px;">
-          规则说明：① 按风向把外环/洞环切分为「非背风且含迎风边」的最大连续迎风边链；② 沿风向扫描分带，同一迎风边链被挡住/截断后的区域归为一个独立 Notional Site。
+        <textarea id="notesInput" data-i18n-placeholder="notesPlaceholder" placeholder="記錄你的期望或爭議點，匯出 JSON 時會一併儲存..."></textarea>
+        <div class="footer-tip" style="margin-top:6px;" data-i18n="ruleFootnote">
+          規則說明：① 依風向將外環／洞環切分為「非背風且含迎風邊」的最大連續迎風邊鏈；② 沿風向掃描分帶，同一迎風邊鏈被遮擋／截斷後的區域歸為一個獨立 Notional Site。
         </div>
       </div>
     </aside>
@@ -542,11 +576,11 @@
 
 <div id="saveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveModalTitle">
   <div class="modal-box">
-    <div id="saveModalTitle" class="modal-title">保存当前案例</div>
-    <input id="saveNameInput" class="modal-input" type="text" placeholder="输入案例名称（同名将覆盖）" />
+    <div id="saveModalTitle" class="modal-title" data-i18n="saveModalTitle">儲存目前案例</div>
+    <input id="saveNameInput" class="modal-input" type="text" data-i18n-placeholder="saveNamePlaceholder" placeholder="輸入案例名稱（同名將覆蓋）" />
     <div class="modal-actions">
-      <button id="btnSaveCancel" type="button">取消</button>
-      <button id="btnSaveConfirm" type="button" class="primary">确认保存</button>
+      <button id="btnSaveCancel" type="button" data-i18n="btnSaveCancel">取消</button>
+      <button id="btnSaveConfirm" type="button" class="primary" data-i18n="btnSaveConfirm">確認儲存</button>
     </div>
   </div>
 </div>
@@ -560,26 +594,212 @@
   const EPS = 1e-6;
   const STORAGE_KEY = "notional-site-split-demo-v2";
   const SAVED_CASES_KEY = "notional-site-split-saved-cases-v1";
+  const LANG_KEY = "bdbim-demo-lang";
+
+  const I18N = {
+    "zh-Hant": {
+      docTitle: "Notional Site 拆分測試工具（連續迎風邊 + 下風截斷）",
+      brand: "Notional Site 拆分測試工具",
+      presetSelectTitle: "切換預設地塊或已儲存案例",
+      btnSaveCase: "儲存案例",
+      btnSaveCaseTitle: "儲存目前地塊、風向與評審備註至本機清單（Ctrl+S）",
+      btnDeleteCase: "刪除案例",
+      btnDeleteCaseTitle: "刪除目前選取的已儲存案例",
+      modeEdit: "拖曳編輯",
+      modeEditTitle: "拖曳頂點、雙擊插點、右鍵／Del 刪點",
+      modeDraw: "繪製新地塊",
+      modeDrawTitle: "點擊繪製新外輪廓，點起點／雙擊／Enter 閉合",
+      modeHole: "新增洞口／中庭",
+      modeHoleTitle: "於現有地塊內繪製中庭／洞口",
+      btnClearHoles: "清除洞口",
+      btnClearHolesTitle: "移除所有內部洞口",
+      btnUndo: "復原",
+      btnRedo: "重做",
+      btnFit: "符合視圖",
+      btnImport: "匯入 JSON",
+      btnCopy: "複製 JSON",
+      btnExport: "匯出 JSON",
+      windSectionTitle: "風向控制（亦可直接拖曳畫布左上角羅盤）",
+      ruleSectionTitle: "拆分規則：連續迎風邊 + 下風截斷",
+      sideTolLabel: "側壁忽略夾角",
+      sideTolHint: "與風向夾角 ≤ 此值的微斜側邊不視為獨立迎風邊；設為 0° 代表嚴格判定。",
+      minAreaLabel: "小區塊合併門檻",
+      minAreaHint: "面積佔比低於此值的子區塊將自動併入接觸最長的相鄰區塊；0% 保留全部拆分結果。",
+      chkWindEdges: "迎風邊",
+      chkCutLines: "截斷線",
+      chkLabels: "區塊編號",
+      chkVerts: "頂點序號",
+      chkGrid: "格線",
+      snapLabel: "格線吸附",
+      snapOff: "關",
+      btnDeleteVert: "刪除選取頂點",
+      resultSectionTitle: "生成結果（1 色 = 1 個 Notional Site）",
+      miniSectionTitle: "拆開獨立預覽",
+      miniLegend: "粗黑邊 = 該區塊迎風邊",
+      reviewSectionTitle: "需求評審確認與備註",
+      verdictApproved: "合理",
+      verdictRejected: "不合理",
+      verdictDiscuss: "待討論",
+      notesPlaceholder: "記錄你的期望或爭議點，匯出 JSON 時會一併儲存...",
+      ruleFootnote: "規則說明：① 依風向將外環／洞環切分為「非背風且含迎風邊」的最大連續迎風邊鏈；② 沿風向掃描分帶，同一迎風邊鏈被遮擋／截斷後的區域歸為一個獨立 Notional Site。",
+      saveModalTitle: "儲存目前案例",
+      saveNamePlaceholder: "輸入案例名稱（同名將覆蓋）",
+      btnSaveCancel: "取消",
+      btnSaveConfirm: "確認儲存",
+      hintEdit: "拖曳編輯：拖動頂點即時重算 · 雙擊邊線插點 · 右鍵頂點刪除 · 方向鍵微調（Shift×10） · 滾輪縮放 · 右鍵拖曳空白處平移",
+      hintDraw: "繪製新地塊（已清空舊地塊）：左鍵依序加點 · 點綠色起點／雙擊／Enter 閉合 · Backspace 退一點 · Esc 取消並恢復",
+      hintHole: "新增洞口／中庭：於地塊內依序點選洞口頂點 · 點綠色起點／雙擊／Enter 閉合 · Esc 取消",
+      selfIntersectWarn: "偵測到多邊形自交，請拖動交叉頂點還原後再核對拆分結果",
+      statInfo: (verts, holes, sites, pct) => `頂點 ${verts}${holes ? ` (洞 ${holes})` : ""} · 拆分 ${sites} 塊 · 面積守恆 ${pct}%`,
+      siteCountBadge: (n) => `${n} 塊`,
+      siteName: (id, colorName) => `${id}（${colorName}）`,
+      siteMeta: (span, verts, rings) => `迎風寬 ${span} · ${verts} 點${rings > 1 ? ` · ${rings} 環` : ""}`,
+      compassWind: (deg) => `風向 ${deg}°`,
+      optgroupBuiltin: "內建預設",
+      optgroupSaved: (n) => `已儲存案例（${n}）`,
+      defaultCustomCase: (n) => `自訂案例 ${n}`,
+      toastNeedOuter: "請先繪製或選擇一個外輪廓地塊",
+      toastNeed3Close: "至少需要 3 個頂點才能閉合",
+      toastNewPolygonDone: "已產生新輪廓並完成拆分",
+      toastDeletedVert: "已刪除頂點",
+      toastMin3Verts: "至少保留 3 個頂點",
+      toastInsertedVert: "已於線段上插入頂點",
+      toastCloseBeforeSave: "請先閉合目前繪製的地塊後再儲存",
+      toastNeed3Save: "請先完成至少 3 個頂點的地塊繪製",
+      toastNameEmpty: "案例名稱不可為空",
+      toastStorageFallback: "，目前瀏覽器限制本機儲存，重新整理後會遺失，可改按「匯出 JSON」",
+      toastSavedCase: (title, total, suffix) => `已儲存案例：${title}（共 ${total} 個）${suffix}`,
+      toastDeletedCase: (title) => `已刪除案例：${title}`,
+      toastClearedHoles: "已清除所有洞口",
+      toastCopiedJson: "已複製 JSON 至剪貼簿",
+      toastCopyFailed: "複製失敗，請改用「匯出 JSON」",
+      toastExportedJson: "已匯出 JSON",
+      toastImportedJson: "已匯入 JSON",
+      toastImportFailed: (msg) => `匯入失敗：${msg}`,
+      errMissingOuter: "缺少有效 input.outer",
+    },
+    en: {
+      docTitle: "Notional Site Split Demo (Continuous Windward Edge + Downwind Truncation)",
+      brand: "Notional Site Split Demo",
+      presetSelectTitle: "Switch built-in preset or saved case",
+      btnSaveCase: "Save Case",
+      btnSaveCaseTitle: "Save current site, wind direction, and review notes locally (Ctrl+S)",
+      btnDeleteCase: "Delete Case",
+      btnDeleteCaseTitle: "Delete the currently selected saved case",
+      modeEdit: "Drag Edit",
+      modeEditTitle: "Drag vertices, double-click edge to insert, right-click / Del to delete",
+      modeDraw: "Draw Site",
+      modeDrawTitle: "Click to draw a new outer boundary; click start / double-click / Enter to close",
+      modeHole: "Add Hole",
+      modeHoleTitle: "Draw an inner courtyard or hole inside the site",
+      btnClearHoles: "Clear Holes",
+      btnClearHolesTitle: "Remove all inner holes",
+      btnUndo: "Undo",
+      btnRedo: "Redo",
+      btnFit: "Fit View",
+      btnImport: "Import JSON",
+      btnCopy: "Copy JSON",
+      btnExport: "Export JSON",
+      windSectionTitle: "Wind Direction (or drag the top-left compass)",
+      ruleSectionTitle: "Split Rule: Continuous Windward + Truncation",
+      sideTolLabel: "Sidewall Ignore Angle",
+      sideTolHint: "Slightly angled sidewalls within this angle of the wind are not treated as separate windward edges; 0° is strict.",
+      minAreaLabel: "Small-Site Merge",
+      minAreaHint: "Sub-sites below this area share merge into the neighbor with the longest shared boundary; 0% keeps all splits.",
+      chkWindEdges: "Windward",
+      chkCutLines: "Cut Lines",
+      chkLabels: "Labels",
+      chkVerts: "Vertex IDs",
+      chkGrid: "Grid",
+      snapLabel: "Grid Snap",
+      snapOff: "Off",
+      btnDeleteVert: "Delete Vertex",
+      resultSectionTitle: "Split Results (1 Color = 1 Notional Site)",
+      miniSectionTitle: "Individual Site Preview",
+      miniLegend: "Bold black = windward edge",
+      reviewSectionTitle: "Review Verdict & Notes",
+      verdictApproved: "Approved",
+      verdictRejected: "Rejected",
+      verdictDiscuss: "Discuss",
+      notesPlaceholder: "Record expected behavior or review notes (included when exporting JSON)...",
+      ruleFootnote: "Rule: (1) Partition outer/hole rings into maximal continuous windward edge chains (non-leeward with at least one windward edge); (2) Sweep downwind by strips so each truncated region of a chain forms an independent Notional Site.",
+      saveModalTitle: "Save Current Case",
+      saveNamePlaceholder: "Enter case name (same name overwrites)",
+      btnSaveCancel: "Cancel",
+      btnSaveConfirm: "Save",
+      hintEdit: "Drag Edit: drag vertices to recompute · dbl-click edge to insert · right-click vertex to delete · arrow keys to nudge (Shift×10) · wheel zoom · right-drag blank to pan",
+      hintDraw: "Draw Site (cleared previous): left-click to add points · click green start / dbl-click / Enter to close · Backspace undo · Esc cancel",
+      hintHole: "Add Hole / Courtyard: click vertices inside site · click green start / dbl-click / Enter to close · Esc cancel",
+      selfIntersectWarn: "Self-intersecting polygon detected — drag crossing vertices back before verifying split results",
+      statInfo: (verts, holes, sites, pct) => `Vertices ${verts}${holes ? ` (${holes} hole${holes > 1 ? "s" : ""})` : ""} · ${sites} site${sites === 1 ? "" : "s"} · Area ${pct}%`,
+      siteCountBadge: (n) => `${n} site${n === 1 ? "" : "s"}`,
+      siteName: (id, colorName) => `${id} (${colorName})`,
+      siteMeta: (span, verts, rings) => `Wind span ${span} · ${verts} pts${rings > 1 ? ` · ${rings} rings` : ""}`,
+      compassWind: (deg) => `Wind ${deg}°`,
+      optgroupBuiltin: "Built-in Presets",
+      optgroupSaved: (n) => `Saved Cases (${n})`,
+      defaultCustomCase: (n) => `Custom Case ${n}`,
+      toastNeedOuter: "Draw or select an outer site polygon first",
+      toastNeed3Close: "At least 3 vertices are required to close",
+      toastNewPolygonDone: "New boundary created and split updated",
+      toastDeletedVert: "Vertex deleted",
+      toastMin3Verts: "At least 3 vertices must remain",
+      toastInsertedVert: "Inserted vertex on edge",
+      toastCloseBeforeSave: "Close the current polygon before saving",
+      toastNeed3Save: "Complete a site with at least 3 vertices first",
+      toastNameEmpty: "Case name cannot be empty",
+      toastStorageFallback: " (browser blocked localStorage; use Export JSON to keep across reloads)",
+      toastSavedCase: (title, total, suffix) => `Saved case: ${title} (${total} total)${suffix}`,
+      toastDeletedCase: (title) => `Deleted case: ${title}`,
+      toastClearedHoles: "Cleared all holes",
+      toastCopiedJson: "Copied JSON to clipboard",
+      toastCopyFailed: "Copy failed — use Export JSON instead",
+      toastExportedJson: "Exported JSON",
+      toastImportedJson: "Imported JSON",
+      toastImportFailed: (msg) => `Import failed: ${msg}`,
+      errMissingOuter: "Missing valid input.outer",
+    },
+  };
+
+  function resolveInitialLang() {
+    try {
+      const q = new URLSearchParams(window.location.search).get("lang");
+      if (q === "en") return "en";
+      if (q === "zh" || q === "zh-Hant" || q === "zh-TW" || q === "zh-HK") return "zh-Hant";
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === "en" || saved === "zh-Hant") return saved;
+    } catch (_) {}
+    return "zh-Hant";
+  }
+
+  let currentLang = resolveInitialLang();
+  const t = (key) => (I18N[currentLang] && I18N[currentLang][key] != null) ? I18N[currentLang][key] : I18N["zh-Hant"][key];
+  const colorLabel = (color) => (currentLang === "en" ? color.nameEn : color.name);
+  const presetLabel = (p) => (p.titleI18n ? (p.titleI18n[currentLang] || p.titleI18n["zh-Hant"]) : p.title);
 
   // First 4 colors match the user's hand-drawn reference image (Cyan / Pink / Yellow / Green)
   const SITE_PALETTE = [
-    { fill: "rgba(147, 217, 238, 0.72)", solid: "#7fd0e8", stroke: "#0284c7", name: "青蓝" },
-    { fill: "rgba(248, 169, 200, 0.72)", solid: "#f59cc0", stroke: "#db2777", name: "粉红" },
-    { fill: "rgba(253, 224, 71, 0.80)",  solid: "#fde047", stroke: "#ca8a04", name: "亮黄" },
-    { fill: "rgba(74, 222, 128, 0.78)",  solid: "#4ade80", stroke: "#15803d", name: "翠绿" },
-    { fill: "rgba(196, 181, 253, 0.75)", solid: "#c4b5fd", stroke: "#7c3aed", name: "淡紫" },
-    { fill: "rgba(253, 186, 116, 0.78)", solid: "#fdba74", stroke: "#ea580c", name: "浅橙" },
-    { fill: "rgba(153, 246, 228, 0.78)", solid: "#99f6e4", stroke: "#0d9488", name: "青绿" },
-    { fill: "rgba(252, 165, 165, 0.78)", solid: "#fca5a5", stroke: "#dc2626", name: "浅红" },
-    { fill: "rgba(165, 180, 252, 0.76)", solid: "#a5b4fc", stroke: "#4f46e5", name: "靛蓝" },
-    { fill: "rgba(217, 249, 157, 0.80)", solid: "#d9f99d", stroke: "#65a30d", name: "黄绿" },
+    { fill: "rgba(147, 217, 238, 0.72)", solid: "#7fd0e8", stroke: "#0284c7", name: "青藍", nameEn: "Cyan" },
+    { fill: "rgba(248, 169, 200, 0.72)", solid: "#f59cc0", stroke: "#db2777", name: "粉紅", nameEn: "Pink" },
+    { fill: "rgba(253, 224, 71, 0.80)",  solid: "#fde047", stroke: "#ca8a04", name: "亮黃", nameEn: "Yellow" },
+    { fill: "rgba(74, 222, 128, 0.78)",  solid: "#4ade80", stroke: "#15803d", name: "翠綠", nameEn: "Green" },
+    { fill: "rgba(196, 181, 253, 0.75)", solid: "#c4b5fd", stroke: "#7c3aed", name: "淡紫", nameEn: "Lavender" },
+    { fill: "rgba(253, 186, 116, 0.78)", solid: "#fdba74", stroke: "#ea580c", name: "淺橙", nameEn: "Orange" },
+    { fill: "rgba(153, 246, 228, 0.78)", solid: "#99f6e4", stroke: "#0d9488", name: "青綠", nameEn: "Teal" },
+    { fill: "rgba(252, 165, 165, 0.78)", solid: "#fca5a5", stroke: "#dc2626", name: "淺紅", nameEn: "Coral" },
+    { fill: "rgba(165, 180, 252, 0.76)", solid: "#a5b4fc", stroke: "#4f46e5", name: "靛藍", nameEn: "Indigo" },
+    { fill: "rgba(217, 249, 157, 0.80)", solid: "#d9f99d", stroke: "#65a30d", name: "黃綠", nameEn: "Lime" },
   ];
 
   // Built-in presets in clean world coordinates (approx 0..500)
   const PRESETS = [
     {
       id: "multihook_up",
-      title: "① 多层倒钩 + 双锯齿（对照参考图，风向 ↑）",
+      title: "① 多層倒鉤 + 雙鋸齒（對照參考圖，風向 ↑）",
+      titleI18n: {
+        "zh-Hant": "① 多層倒鉤 + 雙鋸齒（對照參考圖，風向 ↑）",
+        en: "① Multi-Hook + Double Sawtooth (Reference, Wind ↑)",
+      },
       windDeg: 270,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -593,7 +813,11 @@
     },
     {
       id: "fig1_u_down",
-      title: "② 图 1 斜向 30° U 形（风向 ↓）",
+      title: "② 圖 1 斜向 30° U 形（風向 ↓）",
+      titleI18n: {
+        "zh-Hant": "② 圖 1 斜向 30° U 形（風向 ↓）",
+        en: "② Fig 1: 30° Tilted U-Shape (Wind ↓)",
+      },
       windDeg: 90,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -610,7 +834,11 @@
     },
     {
       id: "sketch3_up",
-      title: "③ 三阶退台手绘图（风向 ↑）",
+      title: "③ 三階退台手繪圖（風向 ↑）",
+      titleI18n: {
+        "zh-Hant": "③ 三階退台手繪圖（風向 ↑）",
+        en: "③ Three-Step Setback Sketch (Wind ↑)",
+      },
       windDeg: 270,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -623,7 +851,11 @@
     },
     {
       id: "courtyard_down",
-      title: "④ 封闭中庭（含内部洞口，风向 ↓）",
+      title: "④ 封閉中庭（含內部洞口，風向 ↓）",
+      titleI18n: {
+        "zh-Hant": "④ 封閉中庭（含內部洞口，風向 ↓）",
+        en: "④ Enclosed Courtyard (With Hole, Wind ↓)",
+      },
       windDeg: 90,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -632,7 +864,11 @@
     },
     {
       id: "sandwich_u_up",
-      title: "⑤ 宽窄错位 U 形（上宽下窄，风向 ↑）",
+      title: "⑤ 寬窄錯位 U 形（上寬下窄，風向 ↑）",
+      titleI18n: {
+        "zh-Hant": "⑤ 寬窄錯位 U 形（上寬下窄，風向 ↑）",
+        en: "⑤ Offset U-Shape (Wide Top / Narrow Base, Wind ↑)",
+      },
       windDeg: 270,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -644,7 +880,11 @@
     },
     {
       id: "sawtooth_up",
-      title: "⑥ 多级锯齿退台（风向 ↑）",
+      title: "⑥ 多級鋸齒退台（風向 ↑）",
+      titleI18n: {
+        "zh-Hant": "⑥ 多級鋸齒退台（風向 ↑）",
+        en: "⑥ Multi-Step Sawtooth Setback (Wind ↑)",
+      },
       windDeg: 270,
       sideTolDeg: 0,
       minAreaPct: 0,
@@ -1353,9 +1593,9 @@
     const r = state.result;
     const pct = r.totalArea > EPS ? ((r.siteAreaSum / r.totalArea) * 100).toFixed(1) : "-";
     const totalVerts = state.outer.length + state.holes.reduce((s, h) => s + h.length, 0);
-    statInfo.textContent = `顶点 ${totalVerts}${state.holes.length ? ` (洞 ${state.holes.length})` : ""} · 拆分 ${r.sites.length} 块 · 面积守恒 ${pct}%`;
+    statInfo.textContent = t("statInfo")(totalVerts, state.holes.length, r.sites.length, pct);
     if (r.selfIntersect) {
-      warnBanner.textContent = "检测到多边形自交，请拖动交叉顶点还原后再核对拆分结果";
+      warnBanner.textContent = t("selfIntersectWarn");
       warnBanner.classList.add("show");
     } else {
       warnBanner.classList.remove("show");
@@ -1369,7 +1609,7 @@
 
   function renderSiteList() {
     const sites = state.result.sites;
-    siteCountBadge.textContent = `${sites.length} 块`;
+    siteCountBadge.textContent = t("siteCountBadge")(sites.length);
     siteListEl.innerHTML = "";
     sites.forEach(site => {
       const card = document.createElement("div");
@@ -1377,8 +1617,8 @@
       card.innerHTML = `
         <span class="site-swatch" style="background:${site.color.solid};border-color:${site.color.stroke}"></span>
         <div class="site-info">
-          <div class="site-name">${site.id}（${site.color.name}）</div>
-          <div class="site-meta">迎风宽 ${site.windSpan.toFixed(0)} · ${site.vertexCount} 点${site.polygons.length > 1 ? ` · ${site.polygons.length}环` : ""}</div>
+          <div class="site-name">${t("siteName")(site.id, colorLabel(site.color))}</div>
+          <div class="site-meta">${t("siteMeta")(site.windSpan.toFixed(0), site.vertexCount, site.polygons.length)}</div>
         </div>
         <span class="site-pct" style="color:${site.color.stroke}">${site.areaPct.toFixed(1)}%</span>
       `;
@@ -1677,7 +1917,7 @@
     ctx.fillStyle = "#475569";
     ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(`风向 ${state.windDeg}°`, cx, cy + r + 14);
+    ctx.fillText(t("compassWind")(state.windDeg), cx, cy + r + 14);
     ctx.restore();
   }
 
@@ -1831,9 +2071,19 @@
   }
 
   // ---------------- Mouse & Keyboard Interactions ----------------
+  function updateModeHint() {
+    if (state.mode === "edit") {
+      modeHint.textContent = t("hintEdit");
+    } else if (state.mode === "draw") {
+      modeHint.textContent = t("hintDraw");
+    } else {
+      modeHint.textContent = t("hintHole");
+    }
+  }
+
   function setMode(mode) {
     if (mode === "hole" && state.outer.length < 3) {
-      showToast("请先绘制或选择一个外轮廓地块");
+      showToast(t("toastNeedOuter"));
       return;
     }
     const prevMode = state.mode;
@@ -1853,19 +2103,13 @@
     document.getElementById("modeDraw").classList.toggle("active", mode === "draw");
     document.getElementById("modeHole").classList.toggle("active", mode === "hole");
     mainCanvas.style.cursor = mode === "edit" ? "default" : "crosshair";
-    if (mode === "edit") {
-      modeHint.textContent = "拖拽编辑：拖顶点实时重算 · 双击边插点 · 右键点删除 · 方向键微调（Shift×10） · 滚轮缩放 · 右键拖空白平移";
-    } else if (mode === "draw") {
-      modeHint.textContent = "绘制新地块（已清空旧地块）：左键依次加点 · 点绿色起点/双击/Enter 闭合 · Backspace 退一点 · Esc 取消并恢复";
-    } else {
-      modeHint.textContent = "添加洞口/中庭：在地块内依次点洞口顶点 · 点绿色起点/双击/Enter 闭合 · Esc 取消";
-    }
+    updateModeHint();
     drawMain();
   }
 
   function closeDrawPolygon() {
     if (state.drawPts.length < 3) {
-      showToast("至少需要 3 个顶点才能闭合");
+      showToast(t("toastNeed3Close"));
       return;
     }
     pushUndo();
@@ -1881,7 +2125,7 @@
     state.drawPts = [];
     setMode("edit");
     recompute();
-    showToast(state.mode === "edit" ? "已生成新轮廓并完成拆分" : "");
+    showToast(state.mode === "edit" ? t("toastNewPolygonDone") : "");
   }
 
   mainCanvas.addEventListener("contextmenu", e => e.preventDefault());
@@ -1914,9 +2158,9 @@
           ring.splice(hv.idx, 1);
           state.selected = null;
           recompute();
-          showToast("已删除顶点");
+          showToast(t("toastDeletedVert"));
         } else {
-          showToast("至少保留 3 个顶点");
+          showToast(t("toastMin3Verts"));
         }
       }
       return;
@@ -2016,7 +2260,7 @@
       ring.splice(he.idx + 1, 0, snapPt(he.point));
       state.selected = { ring: he.ring, idx: he.idx + 1 };
       recompute();
-      showToast("已在线段上插入顶点");
+      showToast(t("toastInsertedVert"));
     }
   });
 
@@ -2142,18 +2386,18 @@
     const saved = loadSavedCases();
     presetSelect.innerHTML = "";
     const gBuiltin = document.createElement("optgroup");
-    gBuiltin.label = "内置预设";
+    gBuiltin.label = t("optgroupBuiltin");
     PRESETS.forEach(p => {
       const opt = document.createElement("option");
       opt.value = p.id;
-      opt.textContent = p.title;
+      opt.textContent = presetLabel(p);
       gBuiltin.appendChild(opt);
     });
     presetSelect.appendChild(gBuiltin);
 
     if (saved.length > 0) {
       const gSaved = document.createElement("optgroup");
-      gSaved.label = `已保存案例（${saved.length}）`;
+      gSaved.label = t("optgroupSaved")(saved.length);
       saved.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.id;
@@ -2168,16 +2412,16 @@
 
   function openSaveModal() {
     if (state.mode === "draw" && state.outer.length < 3) {
-      showToast("请先闭合当前绘制的地块后再保存");
+      showToast(t("toastCloseBeforeSave"));
       return;
     }
     if (state.outer.length < 3) {
-      showToast("请先完成至少 3 个顶点的地块绘制");
+      showToast(t("toastNeed3Save"));
       return;
     }
     const saved = loadSavedCases();
     const curSaved = saved.find(c => c.id === state.presetId);
-    saveNameInput.value = curSaved ? curSaved.title : `自定义案例 ${saved.length + 1}`;
+    saveNameInput.value = curSaved ? curSaved.title : t("defaultCustomCase")(saved.length + 1);
     saveModal.classList.add("show");
     if (typeof saveNameInput.focus === "function") saveNameInput.focus();
     if (typeof saveNameInput.select === "function") saveNameInput.select();
@@ -2189,18 +2433,18 @@
 
   function commitSaveCase(rawName) {
     if (state.mode === "draw" && state.outer.length < 3) {
-      showToast("请先闭合当前绘制的地块后再保存");
+      showToast(t("toastCloseBeforeSave"));
       closeSaveModal();
       return null;
     }
     if (state.outer.length < 3) {
-      showToast("请先完成至少 3 个顶点的地块绘制");
+      showToast(t("toastNeed3Save"));
       closeSaveModal();
       return null;
     }
     const title = String(rawName == null ? "" : rawName).trim();
     if (!title) {
-      showToast("案例名称不能为空");
+      showToast(t("toastNameEmpty"));
       if (typeof saveNameInput.focus === "function") saveNameInput.focus();
       return null;
     }
@@ -2225,8 +2469,8 @@
     renderPresetOptions();
     scheduleDraftSave();
     closeSaveModal();
-    const suffix = persisted ? "" : "，当前浏览器限制本地存储，刷新后会丢失，可点导出 JSON";
-    showToast(`已保存案例：${title}（共 ${saved.length} 个）${suffix}`);
+    const suffix = persisted ? "" : t("toastStorageFallback");
+    showToast(t("toastSavedCase")(title, saved.length, suffix));
     return rec;
   }
 
@@ -2243,7 +2487,7 @@
     persistSavedCases(saved);
     renderPresetOptions();
     loadPreset(PRESETS[0].id);
-    showToast(`已删除案例：${removed}`);
+    showToast(t("toastDeletedCase")(removed));
   }
 
   function loadPreset(id) {
@@ -2328,7 +2572,7 @@
     pushUndo();
     state.holes = [];
     recompute();
-    showToast("已清空所有洞口");
+    showToast(t("toastClearedHoles"));
   };
   btnUndo.onclick = doUndo;
   btnRedo.onclick = doRedo;
@@ -2381,9 +2625,9 @@
     const txt = JSON.stringify(buildExportPayload(), null, 2);
     try {
       await navigator.clipboard.writeText(txt);
-      showToast("已复制 JSON 到剪贴板");
+      showToast(t("toastCopiedJson"));
     } catch (_) {
-      showToast("复制失败，请改用「导出 JSON」");
+      showToast(t("toastCopyFailed"));
     }
   };
 
@@ -2396,7 +2640,7 @@
     a.download = `notional-site-${state.presetId || "custom"}-${state.windDeg}deg.json`;
     a.click();
     URL.revokeObjectURL(url);
-    showToast("已导出 JSON");
+    showToast(t("toastExportedJson"));
   };
 
   const fileInput = document.getElementById("fileInput");
@@ -2409,7 +2653,7 @@
       try {
         const d = JSON.parse(String(reader.result));
         if (!d?.input?.outer || !Array.isArray(d.input.outer) || d.input.outer.length < 3) {
-          throw new Error("缺少有效 input.outer");
+          throw new Error(t("errMissingOuter"));
         }
         pushUndo();
         state.outer = d.input.outer;
@@ -2426,14 +2670,54 @@
         syncInputsFromState();
         fitView();
         recompute();
-        showToast("已导入 JSON");
+        showToast(t("toastImportedJson"));
       } catch (err) {
-        showToast("导入失败：" + err.message);
+        showToast(t("toastImportFailed")(err.message));
       }
       fileInput.value = "";
     };
     reader.readAsText(file, "utf-8");
   };
+
+  function applyLang(lang) {
+    currentLang = I18N[lang] ? lang : "zh-Hant";
+    document.documentElement.lang = currentLang;
+    document.title = t("docTitle");
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const key = el.getAttribute("data-i18n");
+      const val = t(key);
+      if (typeof val === "string") el.textContent = val;
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach(el => {
+      const key = el.getAttribute("data-i18n-title");
+      const val = t(key);
+      if (typeof val === "string") el.setAttribute("title", val);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      const val = t(key);
+      if (typeof val === "string") el.setAttribute("placeholder", val);
+    });
+    document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+      btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === currentLang);
+    });
+    try { localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+    renderPresetOptions();
+    updateModeHint();
+    const r = state.result;
+    if (r && state.outer.length) {
+      const pct = r.totalArea > EPS ? ((r.siteAreaSum / r.totalArea) * 100).toFixed(1) : "-";
+      const totalVerts = state.outer.length + state.holes.reduce((s, h) => s + h.length, 0);
+      statInfo.textContent = t("statInfo")(totalVerts, state.holes.length, r.sites.length, pct);
+      if (r.selfIntersect) warnBanner.textContent = t("selfIntersectWarn");
+      renderSiteList();
+      drawMain();
+    }
+  }
+
+  document.querySelectorAll("[data-lang-btn]").forEach(btn => {
+    btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang-btn")));
+  });
 
   window.addEventListener("resize", () => { drawMain(); drawMini(); });
 
@@ -2455,7 +2739,7 @@
     }
   } catch (_) {}
 
-  renderPresetOptions();
+  applyLang(currentLang);
   syncInputsFromState();
   // Defer fitView one frame so layout dimensions are settled
   requestAnimationFrame(() => {
@@ -2464,7 +2748,7 @@
   });
 
   // Expose algorithm for headless verification
-  window.__NOTIONAL_DEMO__ = { computeNotionalSites, PRESETS, state, setMode, saveCurrentCase, openSaveModal, closeSaveModal, commitSaveCase, loadPreset, deleteCurrentSavedCase, loadSavedCases };
+  window.__NOTIONAL_DEMO__ = { computeNotionalSites, PRESETS, state, setMode, setLang: applyLang, getLang: () => currentLang, saveCurrentCase, openSaveModal, closeSaveModal, commitSaveCase, loadPreset, deleteCurrentSavedCase, loadSavedCases };
 })();
 </script>
 </body>
