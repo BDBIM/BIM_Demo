@@ -39,18 +39,30 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
     padding: 8px 12px;
     background: var(--panel);
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
-  .header-left, .header-right {
+  .header-primary, .header-preset {
+    display: contents;
+  }
+  .header-primary-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    order: 99;
+    margin-left: auto;
+  }
+  .header-tools {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
+  }
+  .mobile-only {
+    display: none;
   }
   .brand {
     font-weight: 700;
@@ -160,6 +172,36 @@
     width: 100%;
     height: 100%;
     cursor: default;
+    touch-action: none;
+  }
+  .canvas-fab {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 6;
+  }
+  .canvas-fab button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    color: var(--text);
+  }
+  .canvas-fab button:hover {
+    background: #ffffff;
+    border-color: var(--accent);
+    color: var(--accent);
   }
   .warn-banner {
     display: none;
@@ -385,9 +427,126 @@
     line-height: 1.45;
   }
   @media (max-width: 900px) {
-    main { flex-direction: column; overflow-y: auto; }
-    .canvas-pane { min-height: 420px; }
-    aside { width: 100%; border-left: none; border-top: 1px solid var(--border); }
+    html, body {
+      height: auto;
+      min-height: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .app {
+      height: auto;
+      min-height: 100dvh;
+    }
+    header {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+      padding: 8px 10px;
+    }
+    .header-primary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .header-primary-actions {
+      order: 0;
+      margin-left: 0;
+      flex-shrink: 0;
+    }
+    .brand {
+      font-size: 14px;
+      margin-right: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mobile-only {
+      display: inline-flex;
+      align-items: center;
+      height: 28px;
+      padding: 0 9px;
+      font-weight: 600;
+    }
+    .header-preset {
+      display: block;
+    }
+    #presetSelect {
+      width: 100%;
+      height: 34px;
+      font-size: 13px;
+    }
+    .header-tools {
+      display: none;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      gap: 6px;
+    }
+    header.tools-open .header-tools {
+      display: flex;
+    }
+    .header-tools .sep {
+      display: none;
+    }
+    .header-tools button {
+      height: 34px;
+      padding: 0 10px;
+      font-size: 12px;
+      flex: 1 1 auto;
+    }
+    main {
+      flex-direction: column;
+      flex: none;
+      overflow: visible;
+    }
+    .canvas-pane {
+      flex: none;
+      min-height: 0;
+    }
+    .canvas-wrap {
+      flex: none;
+      height: clamp(320px, 56dvh, 480px);
+    }
+    .status-bar {
+      padding: 6px 10px;
+      gap: 4px 10px;
+      font-size: 11px;
+    }
+    .status-bar > span {
+      line-height: 1.35;
+    }
+    aside {
+      width: 100%;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      overflow: visible;
+    }
+    .section {
+      padding: 12px 12px;
+    }
+    .quick-btns button {
+      height: 30px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+    input[type="number"] {
+      height: 32px;
+      font-size: 13px;
+    }
+    .checks {
+      gap: 10px 14px;
+    }
+    .checks label {
+      font-size: 13px;
+    }
+    .site-card {
+      padding: 8px 10px;
+    }
+    .warn-banner {
+      max-width: calc(100% - 20px);
+      text-align: center;
+      font-size: 11px;
+    }
   }
   .modal-backdrop {
     position: fixed;
@@ -439,10 +598,21 @@
 </head>
 <body>
 <div class="app">
-  <header>
-    <div class="header-left">
+  <header id="appHeader">
+    <div class="header-primary">
       <span class="brand" data-i18n="brand">Notional Site 拆分測試工具</span>
+      <div class="header-primary-actions">
+        <button id="btnToggleTools" type="button" class="mobile-only" aria-expanded="false" data-i18n="btnTools">工具 ▾</button>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button type="button" data-lang-btn="zh-Hant">繁體中文</button>
+          <button type="button" data-lang-btn="en">EN</button>
+        </div>
+      </div>
+    </div>
+    <div class="header-preset">
       <select id="presetSelect" data-i18n-title="presetSelectTitle" title="切換預設地塊或已儲存案例"></select>
+    </div>
+    <div class="header-tools" id="headerTools">
       <button id="btnSaveCase" data-i18n="btnSaveCase" data-i18n-title="btnSaveCaseTitle" title="儲存目前地塊、風向與評審備註至本機清單（Ctrl+S）">儲存案例</button>
       <button id="btnDeleteCase" class="danger" disabled data-i18n="btnDeleteCase" data-i18n-title="btnDeleteCaseTitle" title="刪除目前選取的已儲存案例">刪除案例</button>
       <div class="sep"></div>
@@ -450,8 +620,7 @@
       <button id="modeDraw" data-i18n="modeDraw" data-i18n-title="modeDrawTitle" title="點擊繪製新外輪廓，點起點／雙擊／Enter 閉合">繪製新地塊</button>
       <button id="modeHole" data-i18n="modeHole" data-i18n-title="modeHoleTitle" title="於現有地塊內繪製中庭／洞口">新增洞口／中庭</button>
       <button id="btnClearHoles" class="danger" data-i18n="btnClearHoles" data-i18n-title="btnClearHolesTitle" title="移除所有內部洞口">清除洞口</button>
-    </div>
-    <div class="header-right">
+      <div class="sep"></div>
       <button id="btnUndo" disabled data-i18n="btnUndo">復原</button>
       <button id="btnRedo" disabled data-i18n="btnRedo">重做</button>
       <button id="btnFit" data-i18n="btnFit">符合視圖</button>
@@ -459,20 +628,20 @@
       <button id="btnImport" data-i18n="btnImport">匯入 JSON</button>
       <button id="btnCopy" data-i18n="btnCopy">複製 JSON</button>
       <button id="btnExport" class="primary" data-i18n="btnExport">匯出 JSON</button>
-      <div class="sep"></div>
-      <div class="lang-switch" role="group" aria-label="Language switch">
-        <button type="button" data-lang-btn="zh-Hant">繁體中文</button>
-        <button type="button" data-lang-btn="en">EN</button>
-      </div>
-      <input id="fileInput" type="file" accept=".json,application/json" style="display:none" />
     </div>
+    <input id="fileInput" type="file" accept=".json,application/json" style="display:none" />
   </header>
 
   <main>
     <section class="canvas-pane">
-      <div class="canvas-wrap">
+      <div class="canvas-wrap" id="canvasWrap">
         <canvas id="mainCanvas"></canvas>
         <div id="warnBanner" class="warn-banner"></div>
+        <div class="canvas-fab">
+          <button id="btnZoomIn" type="button" data-i18n-title="zoomInTitle" title="放大" aria-label="Zoom in">+</button>
+          <button id="btnZoomOut" type="button" data-i18n-title="zoomOutTitle" title="縮小" aria-label="Zoom out">−</button>
+          <button id="btnFabFit" type="button" data-i18n-title="zoomFitTitle" title="符合視圖" aria-label="Fit view">⌖</button>
+        </div>
       </div>
       <div class="status-bar">
         <span id="modeHint">拖曳編輯：拖動頂點即時重算 · 雙擊邊線插點 · 右鍵頂點刪除 · 方向鍵微調（Shift×10） · 滾輪縮放 · 右鍵拖曳空白處平移</span>
@@ -619,6 +788,11 @@
       btnImport: "匯入 JSON",
       btnCopy: "複製 JSON",
       btnExport: "匯出 JSON",
+      btnTools: "工具 ▾",
+      btnToolsOpen: "收合 ▴",
+      zoomInTitle: "放大",
+      zoomOutTitle: "縮小",
+      zoomFitTitle: "符合視圖",
       windSectionTitle: "風向控制（亦可直接拖曳畫布左上角羅盤）",
       ruleSectionTitle: "拆分規則：連續迎風邊 + 下風截斷",
       sideTolLabel: "側壁忽略夾角",
@@ -647,6 +821,7 @@
       btnSaveCancel: "取消",
       btnSaveConfirm: "確認儲存",
       hintEdit: "拖曳編輯：拖動頂點即時重算 · 雙擊邊線插點 · 右鍵頂點刪除 · 方向鍵微調（Shift×10） · 滾輪縮放 · 右鍵拖曳空白處平移",
+      hintEditMobile: "拖曳頂點即時重算 · 單指拖空白平移 · 雙指縮放",
       hintDraw: "繪製新地塊（已清空舊地塊）：左鍵依序加點 · 點綠色起點／雙擊／Enter 閉合 · Backspace 退一點 · Esc 取消並恢復",
       hintHole: "新增洞口／中庭：於地塊內依序點選洞口頂點 · 點綠色起點／雙擊／Enter 閉合 · Esc 取消",
       selfIntersectWarn: "偵測到多邊形自交，請拖動交叉頂點還原後再核對拆分結果",
@@ -700,6 +875,11 @@
       btnImport: "Import JSON",
       btnCopy: "Copy JSON",
       btnExport: "Export JSON",
+      btnTools: "Tools ▾",
+      btnToolsOpen: "Hide ▴",
+      zoomInTitle: "Zoom in",
+      zoomOutTitle: "Zoom out",
+      zoomFitTitle: "Fit view",
       windSectionTitle: "Wind Direction (or drag the top-left compass)",
       ruleSectionTitle: "Split Rule: Continuous Windward + Truncation",
       sideTolLabel: "Sidewall Ignore Angle",
@@ -728,6 +908,7 @@
       btnSaveCancel: "Cancel",
       btnSaveConfirm: "Save",
       hintEdit: "Drag Edit: drag vertices to recompute · dbl-click edge to insert · right-click vertex to delete · arrow keys to nudge (Shift×10) · wheel zoom · right-drag blank to pan",
+      hintEditMobile: "Drag vertex to edit · 1-finger pan · pinch to zoom",
       hintDraw: "Draw Site (cleared previous): left-click to add points · click green start / dbl-click / Enter to close · Backspace undo · Esc cancel",
       hintHole: "Add Hole / Courtyard: click vertices inside site · click green start / dbl-click / Enter to close · Esc cancel",
       selfIntersectWarn: "Self-intersecting polygon detected — drag crossing vertices back before verifying split results",
@@ -1454,6 +1635,9 @@
 
   // DOM refs
   const mainCanvas = document.getElementById("mainCanvas");
+  const canvasWrap = document.getElementById("canvasWrap");
+  const appHeader = document.getElementById("appHeader");
+  const btnToggleTools = document.getElementById("btnToggleTools");
   const mctx = mainCanvas.getContext("2d");
   const miniCanvas = document.getElementById("miniCanvas");
   const kctx = miniCanvas.getContext("2d");
@@ -1645,9 +1829,30 @@
   const snapVal = (v) => state.snap > 0 ? Math.round(v / state.snap) * state.snap : Math.round(v * 10) / 10;
   const snapPt = ([x, y]) => [snapVal(x), snapVal(y)];
 
+  function updateCompassLayout(cw) {
+    if (cw < 520) {
+      state.compass = { cx: 32, cy: 32, r: 19 };
+    } else {
+      state.compass = { cx: 56, cy: 56, r: 30 };
+    }
+  }
+
+  function zoomByCenter(factor) {
+    const cw = mainCanvas.clientWidth || 360;
+    const ch = mainCanvas.clientHeight || 360;
+    const sx = cw * 0.5, sy = ch * 0.5;
+    const [wx, wy] = s2w([sx, sy]);
+    state.view.scale = Math.max(0.15, Math.min(8, state.view.scale * factor));
+    state.view.tx = sx - wx * state.view.scale;
+    state.view.ty = sy - wy * state.view.scale;
+    drawMain();
+  }
+
   function fitView() {
-    const cw = mainCanvas.clientWidth || 720;
-    const ch = mainCanvas.clientHeight || 540;
+    const cw = mainCanvas.clientWidth;
+    const ch = mainCanvas.clientHeight;
+    if (!cw || !ch || cw < 20 || ch < 20) return;
+    updateCompassLayout(cw);
     if (!state.outer.length) {
       drawMain();
       return;
@@ -1660,8 +1865,12 @@
     }
     const bw = Math.max(100, maxX - minX);
     const bh = Math.max(100, maxY - minY);
-    const pad = 76;
-    const scale = Math.min((cw - pad * 2) / bw, (ch - pad * 2) / bh);
+    const compact = cw < 520 || ch < 400;
+    const padX = compact ? 26 : 76;
+    const padY = compact ? 28 : 76;
+    const availW = Math.max(40, cw - padX * 2);
+    const availH = Math.max(40, ch - padY * 2);
+    const scale = Math.min(availW / bw, availH / bh);
     state.view.scale = Math.max(0.15, Math.min(4, scale));
     state.view.tx = (cw - bw * state.view.scale) / 2 - minX * state.view.scale;
     state.view.ty = (ch - bh * state.view.scale) / 2 - minY * state.view.scale;
@@ -1673,6 +1882,7 @@
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const cw = mainCanvas.clientWidth || 720;
     const ch = mainCanvas.clientHeight || 540;
+    updateCompassLayout(cw);
     if (mainCanvas.width !== Math.round(cw * dpr) || mainCanvas.height !== Math.round(ch * dpr)) {
       mainCanvas.width = Math.round(cw * dpr);
       mainCanvas.height = Math.round(ch * dpr);
@@ -1892,6 +2102,7 @@
 
     // Interactive Wind Direction Compass (top-left)
     const { cx, cy, r } = state.compass;
+    const smallCompass = r < 24;
     ctx.save();
     ctx.fillStyle = "rgba(255,255,255,0.92)";
     ctx.strokeStyle = "#cbd5e1";
@@ -1902,22 +2113,25 @@
     ctx.stroke();
     const wr = (state.windDeg * Math.PI) / 180;
     const dx = Math.cos(wr), dy = Math.sin(wr);
-    const ax1 = cx - dx * (r - 10), ay1 = cy - dy * (r - 10);
-    const ax2 = cx + dx * (r - 8), ay2 = cy + dy * (r - 8);
+    const tailPad = smallCompass ? 6 : 10;
+    const headPad = smallCompass ? 5 : 8;
+    const headLen = smallCompass ? 7 : 9;
+    const ax1 = cx - dx * (r - tailPad), ay1 = cy - dy * (r - tailPad);
+    const ax2 = cx + dx * (r - headPad), ay2 = cy + dy * (r - headPad);
     ctx.strokeStyle = "#2563eb";
     ctx.fillStyle = "#2563eb";
-    ctx.lineWidth = 2.6;
+    ctx.lineWidth = smallCompass ? 2.2 : 2.6;
     ctx.beginPath(); ctx.moveTo(ax1, ay1); ctx.lineTo(ax2, ay2); ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(ax2 + dx * 4, ay2 + dy * 4);
-    ctx.lineTo(ax2 - Math.cos(wr - 0.6) * 9, ay2 - Math.sin(wr - 0.6) * 9);
-    ctx.lineTo(ax2 - Math.cos(wr + 0.6) * 9, ay2 - Math.sin(wr + 0.6) * 9);
+    ctx.moveTo(ax2 + dx * 3.5, ay2 + dy * 3.5);
+    ctx.lineTo(ax2 - Math.cos(wr - 0.6) * headLen, ay2 - Math.sin(wr - 0.6) * headLen);
+    ctx.lineTo(ax2 - Math.cos(wr + 0.6) * headLen, ay2 - Math.sin(wr + 0.6) * headLen);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = "#475569";
-    ctx.font = "bold 11px sans-serif";
+    ctx.font = smallCompass ? "bold 10px sans-serif" : "bold 11px sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(t("compassWind")(state.windDeg), cx, cy + r + 14);
+    ctx.fillText(t("compassWind")(state.windDeg), cx, cy + r + (smallCompass ? 12 : 14));
     ctx.restore();
   }
 
@@ -1926,9 +2140,9 @@
     const sites = state.result.sites;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
     const w = miniCanvas.clientWidth || 320;
-    const cols = sites.length <= 2 ? 2 : 3;
+    const cols = w < 380 ? 2 : (sites.length <= 2 ? 2 : 3);
     const rows = Math.max(1, Math.ceil(sites.length / cols));
-    const tileH = 92;
+    const tileH = w < 380 ? 104 : 92;
     const gap = 6;
     const h = rows * tileH + (rows + 1) * gap;
     miniCanvas.style.height = h + "px";
@@ -2066,14 +2280,15 @@
     return ringKey === "outer" ? state.outer : state.holes[ringKey];
   }
 
-  function hitCompass(sx, sy) {
-    return Math.hypot(sx - state.compass.cx, sy - state.compass.cy) <= state.compass.r + 6;
+  function hitCompass(sx, sy, extra = 6) {
+    return Math.hypot(sx - state.compass.cx, sy - state.compass.cy) <= state.compass.r + extra;
   }
 
   // ---------------- Mouse & Keyboard Interactions ----------------
   function updateModeHint() {
+    const isNarrow = window.innerWidth <= 900;
     if (state.mode === "edit") {
-      modeHint.textContent = t("hintEdit");
+      modeHint.textContent = isNarrow ? t("hintEditMobile") : t("hintEdit");
     } else if (state.mode === "draw") {
       modeHint.textContent = t("hintDraw");
     } else {
@@ -2276,6 +2491,109 @@
     state.view.ty = sy - wy * state.view.scale;
     drawMain();
   }, { passive: false });
+
+  // Touch interactions: 1-finger drag vertex / compass / draw / pan, 2-finger pinch zoom + pan
+  let touchState = null;
+  function getTouchLocal(touch) {
+    const rect = mainCanvas.getBoundingClientRect();
+    return [touch.clientX - rect.left, touch.clientY - rect.top];
+  }
+
+  mainCanvas.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const [x1, y1] = getTouchLocal(e.touches[0]);
+      const [x2, y2] = getTouchLocal(e.touches[1]);
+      const midX = (x1 + x2) * 0.5;
+      const midY = (y1 + y2) * 0.5;
+      const dist = Math.max(10, Math.hypot(x2 - x1, y2 - y1));
+      const [wx, wy] = s2w([midX, midY]);
+      drag = null;
+      touchState = { kind: "pinch", dist, startScale: state.view.scale, wx, wy };
+      return;
+    }
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    const [sx, sy] = getTouchLocal(e.touches[0]);
+    mouseWorld = s2w([sx, sy]);
+    const sp = snapPt(mouseWorld);
+    coordInfo.textContent = `x: ${sp[0].toFixed(0)}, y: ${sp[1].toFixed(0)}`;
+
+    if (hitCompass(sx, sy, 14)) {
+      pushUndo();
+      touchState = { kind: "compass" };
+      updateWindFromPointer(sx, sy);
+      return;
+    }
+
+    if (state.mode === "draw" || state.mode === "hole") {
+      if (state.drawPts.length >= 3) {
+        const [fx, fy] = w2s(state.drawPts[0]);
+        if (Math.hypot(sx - fx, sy - fy) <= 20) {
+          closeDrawPolygon();
+          touchState = null;
+          return;
+        }
+      }
+      state.drawPts.push(sp);
+      touchState = null;
+      drawMain();
+      return;
+    }
+
+    const hv = hitVertex(sx, sy, 20);
+    if (hv) {
+      pushUndo();
+      state.selected = hv;
+      btnDeleteVert.disabled = !canDeleteSelected();
+      touchState = { kind: "vert", ring: hv.ring, idx: hv.idx };
+      drawMain();
+    } else {
+      state.selected = null;
+      btnDeleteVert.disabled = true;
+      touchState = { kind: "pan", startX: sx, startY: sy, tx: state.view.tx, ty: state.view.ty };
+      drawMain();
+    }
+  }, { passive: false });
+
+  mainCanvas.addEventListener("touchmove", e => {
+    if (!touchState) return;
+    if (touchState.kind === "pinch" && e.touches.length === 2) {
+      e.preventDefault();
+      const [x1, y1] = getTouchLocal(e.touches[0]);
+      const [x2, y2] = getTouchLocal(e.touches[1]);
+      const midX = (x1 + x2) * 0.5;
+      const midY = (y1 + y2) * 0.5;
+      const dist = Math.max(10, Math.hypot(x2 - x1, y2 - y1));
+      const newScale = Math.max(0.15, Math.min(8, touchState.startScale * (dist / touchState.dist)));
+      state.view.scale = newScale;
+      state.view.tx = midX - touchState.wx * newScale;
+      state.view.ty = midY - touchState.wy * newScale;
+      drawMain();
+      return;
+    }
+    if (e.touches.length !== 1) return;
+    e.preventDefault();
+    const [sx, sy] = getTouchLocal(e.touches[0]);
+    mouseWorld = s2w([sx, sy]);
+    const sp = snapPt(mouseWorld);
+    coordInfo.textContent = `x: ${sp[0].toFixed(0)}, y: ${sp[1].toFixed(0)}`;
+    if (touchState.kind === "compass") {
+      updateWindFromPointer(sx, sy);
+    } else if (touchState.kind === "vert") {
+      const ring = getRing(touchState.ring);
+      ring[touchState.idx] = sp;
+      recompute();
+    } else if (touchState.kind === "pan") {
+      state.view.tx = touchState.tx + (sx - touchState.startX);
+      state.view.ty = touchState.ty + (sy - touchState.startY);
+      drawMain();
+    }
+  }, { passive: false });
+
+  const endTouch = () => { touchState = null; };
+  mainCanvas.addEventListener("touchend", endTouch);
+  mainCanvas.addEventListener("touchcancel", endTouch);
 
   window.addEventListener("keydown", e => {
     const tag = (e.target && e.target.tagName) || "";
@@ -2577,7 +2895,20 @@
   btnUndo.onclick = doUndo;
   btnRedo.onclick = doRedo;
   document.getElementById("btnFit").onclick = fitView;
+  document.getElementById("btnFabFit").onclick = fitView;
+  document.getElementById("btnZoomIn").onclick = () => zoomByCenter(1.22);
+  document.getElementById("btnZoomOut").onclick = () => zoomByCenter(1 / 1.22);
   btnDeleteVert.onclick = deleteSelectedVertex;
+
+  function updateToolsToggleLabel() {
+    const open = appHeader.classList.contains("tools-open");
+    btnToggleTools.setAttribute("aria-expanded", String(open));
+    btnToggleTools.textContent = open ? t("btnToolsOpen") : t("btnTools");
+  }
+  btnToggleTools.onclick = () => {
+    appHeader.classList.toggle("tools-open");
+    updateToolsToggleLabel();
+  };
 
   windSlider.oninput = () => {
     state.windDeg = Number(windSlider.value) || 0;
@@ -2702,6 +3033,7 @@
       btn.classList.toggle("active", btn.getAttribute("data-lang-btn") === currentLang);
     });
     try { localStorage.setItem(LANG_KEY, currentLang); } catch (_) {}
+    updateToolsToggleLabel();
     renderPresetOptions();
     updateModeHint();
     const r = state.result;
@@ -2719,7 +3051,24 @@
     btn.addEventListener("click", () => applyLang(btn.getAttribute("data-lang-btn")));
   });
 
-  window.addEventListener("resize", () => { drawMain(); drawMini(); });
+  let lastCanvasSize = { w: 0, h: 0 };
+  function handleLayoutResize() {
+    const cw = mainCanvas.clientWidth;
+    const ch = mainCanvas.clientHeight;
+    if (Math.abs(cw - lastCanvasSize.w) > 8 || Math.abs(ch - lastCanvasSize.h) > 8) {
+      lastCanvasSize = { w: cw, h: ch };
+      fitView();
+    } else {
+      drawMain();
+    }
+    drawMini();
+    updateModeHint();
+  }
+  if (typeof ResizeObserver !== "undefined" && canvasWrap) {
+    new ResizeObserver(() => handleLayoutResize()).observe(canvasWrap);
+  }
+  window.addEventListener("resize", handleLayoutResize);
+  window.addEventListener("orientationchange", () => setTimeout(handleLayoutResize, 120));
 
   // Restore saved draft if present, else load Preset 1 (matches user's reference image)
   try {
